@@ -53,6 +53,8 @@ def seasons_to_load(today: date | None = None) -> list[int]:
 
 
 def sync_fotmob_leagues(start_years: list[int], codes: list[str] | None = None) -> int:
+    if not get_settings().fotmob_enabled:
+        return 0
     total = 0
     current = season_start_year(datetime.now(UTC).date())
     for comp_def in COMPETITIONS.values():
@@ -94,6 +96,8 @@ def sync_fotmob_details(
     ellos solo el árbitro y las estadísticas de equipo (`store.apply_fotmob_details(stats_only=True)`); las de
     selecciones (clasificatorios, Mundial, Eurocopa), también las alineaciones y los jugadores.
     """
+    if not get_settings().fotmob_enabled:
+        return 0
     full = {c.code for c in FULL}
     codes = codes or [*full, *(c.code for c in LIGHT if c.fotmob_stats)]
     now = datetime.now(UTC)
@@ -199,21 +203,22 @@ def sync_football_data(start_years: list[int], codes: list[str] | None = None) -
     return total
 
 
-def _apply_fd_row(s, comp, season, tier: str, country: str, r: football_data.FDRow) -> m.Match | None:
-    # Si FotMob ya trae esta liga (las completas y las ligeras con `fotmob_id`), el partido ya existe: se busca por
-    # fecha y nombres parecidos en vez de crear otro. Así "Verona" (football-data) no duplica a "Hellas Verona".
+def _create_fd_match(s, comp, season, country: str, r: football_data.FDRow) -> m.Match:
+    home = store.resolve_team(s, "fdco", f"{country}:{r.home}", r.home, country)
+    away = store.resolve_team(s, "fdco", f"{country}:{r.away}", r.away, country)
+    return store.create_light_match(s, comp, season, r.kickoff_utc, home, away, r.home_goals, r.away_goals)
+
+
+def _apply_fd_row(s, comp, season, tier: str, country: str, r: football_data.FDRow) -> m.Match:
+    # Si FotMob ya trajo esta liga (las completas y las ligeras con `fotmob_id`), el partido puede existir: se busca por
+    # fecha y nombres parecidos antes de crear otro. Así "Verona" (football-data) no duplica a "Hellas Verona".
     has_fotmob = tier == "full" or COMPETITIONS[comp.code].fotmob_id is not None
     match = store.find_match(s, comp.id, r.kickoff_utc, r.home, r.away) if has_fotmob else None
     if match is not None:
         store.learn_team_alias(s, match.home_team_id, "fdco", f"{country}:{r.home}", r.home)
         store.learn_team_alias(s, match.away_team_id, "fdco", f"{country}:{r.away}", r.away)
-    elif tier == "full":
-        log.debug("fdco sin partido: %s %s vs %s", r.kickoff_utc, r.home, r.away)
-        return None
     else:
-        home = store.resolve_team(s, "fdco", f"{country}:{r.home}", r.home, country)
-        away = store.resolve_team(s, "fdco", f"{country}:{r.away}", r.away, country)
-        match = store.create_light_match(s, comp, season, r.kickoff_utc, home, away, r.home_goals, r.away_goals)
+        match = _create_fd_match(s, comp, season, country, r)
     if r.home_goals is not None and match.home_goals is None:
         match.home_goals, match.away_goals, match.status = r.home_goals, r.away_goals, "finished"
         match.home_goals_ht, match.away_goals_ht = r.home_goals_ht, r.away_goals_ht
@@ -229,7 +234,7 @@ def _apply_fd_row(s, comp, season, tier: str, country: str, r: football_data.FDR
 
 
 def sync_upcoming_odds() -> int:
-    """Cuotas de bet365 / Betfair Exchange para los próximos partidos (fixtures.csv)."""
+    """Próximos partidos con sus cuotas de bet365 / Betfair Exchange (fixtures.csv). Los que no existen se crean."""
     by_div = {c.fd_code: c for c in FULL if c.fd_code}
 
     def task() -> int:
@@ -241,9 +246,17 @@ def sync_upcoming_odds() -> int:
                 comp_def = by_div.get(r.div)
                 if comp_def is None:
                     continue
-                match = store.find_match(s, comps[comp_def.code].id, r.kickoff_utc, r.home, r.away)
+                comp = comps[comp_def.code]
+                match = store.find_match(s, comp.id, r.kickoff_utc, r.home, r.away)
                 if match is None:
-                    continue
+                    if r.kickoff_utc <= datetime.now(UTC):  # el archivo conserva partidos ya jugados
+                        continue
+                    season = store.get_season(s, comp, season_start_year(r.kickoff_utc.date()))
+                    match = _create_fd_match(s, comp, season, comp_def.country, r)
+                elif match.fotmob_id is None and match.status == "scheduled":
+                    match.kickoff_utc = r.kickoff_utc  # cambio de hora
+                if r.referee and match.referee_id is None:
+                    match.referee_id = store.resolve_referee(s, r.referee, source="fdco").id
                 opening = [o for o in r.odds if o.kind == "opening"]
                 for o in opening:
                     o.kind = "live"

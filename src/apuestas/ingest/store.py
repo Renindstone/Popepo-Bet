@@ -290,15 +290,18 @@ def create_light_match(
     home_goals: int | None,
     away_goals: int | None,
 ) -> m.Match:
-    match = s.scalar(
-        select(m.Match).where(
-            m.Match.competition_id == comp.id,
-            m.Match.home_team_id == home.id,
-            m.Match.away_team_id == away.id,
-            m.Match.kickoff_utc >= kickoff_utc - timedelta(hours=40),
-            m.Match.kickoff_utc <= kickoff_utc + timedelta(hours=40),
-        )
-    )
+    same_teams = select(m.Match).where(
+        m.Match.competition_id == comp.id, m.Match.home_team_id == home.id, m.Match.away_team_id == away.id)
+    match = s.scalar(same_teams.where(
+        m.Match.kickoff_utc >= kickoff_utc - timedelta(hours=40),
+        m.Match.kickoff_utc <= kickoff_utc + timedelta(hours=40),
+    ))
+    if match is None:
+        # Aplazado: el mismo partido, aún sin jugar, con otra fecha
+        match = s.scalar(same_teams.where(
+            m.Match.season_id == season.id, m.Match.status == "scheduled", m.Match.fotmob_id.is_(None)))
+        if match is not None:
+            match.kickoff_utc = kickoff_utc
     if match is None:
         match = m.Match(
             competition_id=comp.id,

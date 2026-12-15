@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     timezone: str = "America/Lima"
     var_dir: Path = PROJECT_DIR / "var"
 
+    # FotMob puso una comprobación anti-bots en su API (15-12-2026) y no se esquiva (regla 2): apagada, no se le pide
+    # nada y el calendario y los resultados salen de football-data
+    fotmob_enabled: bool = False
+
     # Fuentes opcionales
     oddspapi_key: str = ""
     # Casas de OddsPapi (slugs). Cada una cuesta 1 petición al día. betano.pe = Betano Perú; Pinnacle da la

@@ -50,6 +50,7 @@ def test_fotmob_seasons_only_the_editions_that_exist():
 def test_sync_downloads_the_four_divisions_and_skips_missing_seasons(monkeypatch):
     asked = []
     monkeypatch.setattr(pipeline.fotmob, "league_matches", lambda lid, season, ttl=None: asked.append((lid, season)) or [])
+    monkeypatch.setattr(pipeline.get_settings(), "fotmob_enabled", True)
     monkeypatch.setattr(pipeline, "_run", lambda source, task, fn: fn())
     monkeypatch.setattr(pipeline.store, "ensure_competitions", lambda s: {"UNL": None})
     monkeypatch.setattr(pipeline.store, "get_season", lambda s, comp, year: None)

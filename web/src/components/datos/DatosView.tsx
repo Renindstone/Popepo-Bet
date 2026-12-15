@@ -161,8 +161,8 @@ export function DatosView() {
           <Section
             title={tr("Fuentes", "Sources")}
             intro={tr(
-              "Última tarea registrada de cada fuente. Ninguna fuente puede tumbar la ingesta: si una falla, las demás siguen. «Sincronizar» descarga ahora lo de las 05:30 y las 08:30 de FotMob y football-data y reentrena el modelo (tarda unos minutos y no gasta peticiones de OddsPapi).",
-              "Latest recorded task for each source. No source can bring the ingestion down: if one fails, the others carry on. “Sync” downloads now the 05:30 and 08:30 runs from FotMob and football-data and retrains the model (it takes a few minutes and spends no OddsPapi requests).",
+              "Última tarea registrada de cada fuente. Ninguna fuente puede tumbar la ingesta: si una falla, las demás siguen. «Sincronizar» descarga ahora lo de las 05:30 y las 08:30 de football-data y reentrena el modelo (tarda unos minutos y no gasta peticiones de OddsPapi).",
+              "Latest recorded task for each source. No source can bring the ingestion down: if one fails, the others carry on. “Sync” downloads now the 05:30 and 08:30 runs from football-data and retrains the model (it takes a few minutes and spends no OddsPapi requests).",
             )}
             actions={<SyncButton sync={sync.data} onChange={(st) => sync.mutate(st, { revalidate: false })} />}
           >

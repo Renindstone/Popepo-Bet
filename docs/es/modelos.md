@@ -708,6 +708,15 @@ Jugadores fuera de muestra (como en Portugal y Bélgica): corte del 15-01-2026, 
 
 OddsPapi: con ocho competiciones ya eran 2 peticiones por casa casi cada día y la API admite 5 torneos por petición, así que la novena añade de 0 a 10 al mes (70-112 con el calendario de 2025-26). Lo aprobó el dueño el 30-10-2026.
 
+**Sin FotMob, solo football-data** (15-12-2026). `apuestas backtest`, 2024-08 → 2026-06, nueve ligas, 5.968 partidos, sobre la base de datos nueva (sin xG, alineaciones ni jugadores de FotMob). El modelo da 0,9673 (bet365 0,9644, Pinnacle 0,9641, mezcla 25/75 0,9638): **sigue detrás de las casas**, como antes. Log-loss 1X2 del modelo por liga frente a la última medición con FotMob (11-11-2026):
+
+| | EPL | BUN | LAL | SA | L1 | POR | BEL | TUR |
+|---|---|---|---|---|---|---|---|---|
+| Con FotMob | 0,9933 | 0,9810 | 0,9632 | 0,9673 | 0,9671 | 0,9188 | 1,0035 | 0,9517 |
+| Solo football-data | 0,9943 | 0,9827 | 0,9638 | 0,9665 | 0,9677 | 0,9177 | 1,0030 | 0,9520 |
+
+Diferencias de 0,0017 como mucho, en los dos sentidos. Son dos bases de datos distintas, así que es una comparación aproximada, no emparejada. Solo mide goles y 1X2: los mercados de jugador y el ajuste por alineación ya no existen sin FotMob.
+
 **Eredivisie como liga completa, en prueba** (21-11-2026, a petición del dueño: de las ligas con datos suficientes para medir el modelo, la recomendada primero). Igual que Turquía: los 1.233 partidos de football-data desde 2023-24 pasan a tener los detalles de FotMob (1.035 jugados, todos con xG, estadísticas, árbitro, once y jugadores). Entra **sin apuesta del día** (`Competition.picks=False`) hasta que el dueño decida, a la vista de estas cifras. Walk-forward 2024-26 con las nueve ligas, sobre la misma base de datos antes y después de la descarga (`apuestas backtest --ligas EPL,BUN,LAL,SA,L1,POR,BEL,TUR,NED`, 5.971 → 5.977 partidos):
 
 | Log-loss 1X2, Eredivisie (609 partidos) | Modelo | bet365 | Pinnacle | Mezcla 25/75 |

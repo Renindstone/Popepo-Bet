@@ -55,7 +55,7 @@ export function Alineaciones({ matchId }: { matchId: number }) {
       ) : !data ? (
         <Loading lines={4} label={tr("Cargando alineaciones", "Loading line-ups")} />
       ) : !data.status || data.teams.every((t) => t.starters.length === 0) ? (
-        <Empty>{tr("FotMob aún no publica las alineaciones probables de este partido.", "FotMob has not published the probable line-ups for this match yet.")}</Empty>
+        <Empty>{tr("No hay alineaciones de este partido.", "There are no line-ups for this match.")}</Empty>
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-4 text-interfaz">

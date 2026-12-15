@@ -2,6 +2,8 @@
 
 [English](../fuentes.md) · **Español**
 
+> **FotMob está apagada desde el 15-12-2026** (`APUESTAS_FOTMOB_ENABLED`, desactivada por defecto): puso una comprobación anti-bots delante de su API (403 `TURNSTILE_SILENT`) y no se esquiva. Lo que esta página cuenta de FotMob describe cómo funcionaba hasta entonces. football-data crea los partidos de las nueve ligas: los jugados, del CSV de cada liga, y los próximos, de `fixtures.csv` (un partido aplazado conserva su ficha y cambia de fecha).
+
 | Fuente | Qué aporta | Competiciones | Cómo |
 |---|---|---|---|
 | **football-data.co.uk** | Resultados, remates, a puerta, faltas, córners, tarjetas, árbitro (Inglaterra), xG (desde 2026-27). **Cuotas bet365** previas y de cierre, Betfair Exchange, Pinnacle (hasta 2025-26), media y máxima. `fixtures.csv` con cuotas de próximos partidos | EPL, BUN, LAL, SA, L1, POR, BEL, TUR, NED y 5 ligas "ligeras" | CSV públicos (`mmz4281/2627/E0.csv`) |

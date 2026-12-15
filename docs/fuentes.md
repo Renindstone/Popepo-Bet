@@ -2,6 +2,8 @@
 
 **English** · [Español](es/fuentes.md)
 
+> **FotMob is switched off since 15-12-2026** (`APUESTAS_FOTMOB_ENABLED`, false by default): it put an anti-bot check in front of its API (403 `TURNSTILE_SILENT`) and it isn't bypassed. What this page says about FotMob describes how it worked until then. football-data creates the matches of the nine leagues: the played ones from each league's CSV and the upcoming ones from `fixtures.csv` (a postponed match keeps its record and moves its date).
+
 | Source | What it provides | Competitions | How |
 |---|---|---|---|
 | **football-data.co.uk** | Results, shots, on target, fouls, corners, cards, referee (England), xG (from 2026-27). Opening and closing **bet365 odds**, Betfair Exchange, Pinnacle (up to 2025-26), average and maximum. `fixtures.csv` with odds for upcoming matches | EPL, BUN, LAL, SA, L1, POR, BEL, TUR, NED and 5 "light" leagues | Public CSVs (`mmz4281/2627/E0.csv`) |

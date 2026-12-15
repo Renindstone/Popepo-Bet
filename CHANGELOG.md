@@ -6,10 +6,11 @@ Versions up to 0.8.0 were reconstructed on 16-11-2026 from the git history and `
 
 ## [Unreleased]
 
-### Known issues
-- **FotMob answers 401 Unauthorized** to every request to its API since at least 14-12-2026 (seen on a fresh install on Windows 11). Without it there are no line-ups, players, injuries, crests, FotMob xG or Nations League data; football-data still works. Its protection isn't bypassed (rule 2); details and options in `docs/estado.md`.
+### Changed
+- **football-data.co.uk is the only source of fixtures and results** (15-12-2026, owner's decision). FotMob put an anti-bot check in front of its API (403 `TURNSTILE_SILENT`) and it isn't bypassed (rule 2): it's switched off (`APUESTAS_FOTMOB_ENABLED`, false by default). Without it there are no line-ups, absences, players, crests, European cups or Nations League. The model barely changes (1X2 log-loss 0.9673, bet365 0.9644; `docs/modelos.md`, section 7).
 
 ### Fixed
+- Without FotMob the nine main leagues had no matches: football-data's rows were dropped unless FotMob had created the match. Now they create it, played or upcoming, and a postponed match moves its date instead of being duplicated.
 - After more than a day with the PC off, Today showed no value bets until 08:30: the last odds were over 30 hours old and were discarded, and the worker didn't catch up the previous day's preview (its margin was 20 hours). The preview, which downloads the odds, is now always caught up on start (one extra OddsPapi download only on those days). And when no match has current bet365 or Betano odds, Today says so ("there are no current odds yet… recalculate in a few minutes") instead of "no bet beats the thresholds".
 
 ## [0.10.0] - 21-11-2026
