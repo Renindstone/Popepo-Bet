@@ -278,8 +278,20 @@ Limitación: en partidos antiguos el valor de mercado es el de la fecha de desca
   |---|---|---|
   | Bodø @9,00 | probabilidad 32 %, valor +185 %, confianza 0,65 | probabilidad 15 %, valor +39 %, confianza 0,31 (no puede ser apuesta del día) |
   | Napoli @1,30 | probabilidad 44 % | probabilidad 66 % |
-- **Apuesta del día**: máxima `valor × confianza` con cuota entre 1,50 y 2,60, prob ≥ 60 %, valor ≥ 3 % y confianza ≥ 0,60. **Si ninguna cumple, no hay apuesta del día.**
+- **Apuesta del día**: máxima `valor × confianza` con cuota entre 1,50 y 2,60, prob ≥ 60 %, valor ≥ 3 % y confianza ≥ 0,50. **Si ninguna cumple, no hay apuesta del día.**
   **Mínimo de 60 %** (5-11-2026, decisión del dueño; antes, 42 %): también se aplica a las listas «Con valor» de Hoy y de la página del partido. La probabilidad y el valor se calculan igual: solo cambia qué apuestas se enseñan. Con 60 % y valor ≥ 3 %, la cuota tiene que ser de 1,72 o más. **No mejora el resultado:** en el backtest de 2024-08 a 2026-10 (`experimentos/validacion/corte_60.py`, cuotas de 1,50 a 2,60, valor ≥ 3 %, sin filtrar por confianza), se acierta más, pero se cobra menos:
+  **Mínimo de confianza de 0,50** (15-12-2026, decisión del dueño, para arriesgar un poco más; antes, 0,60 desde el inicio del proyecto). Sin FotMob ningún partido tiene alineación, que multiplica la confianza por 0,6, así que con 0,60 no pasaba ninguna. **No mejora el resultado.** Medido recreando la confianza de un partido sin alineación (`experimentos/validacion/corte_confianza.py`, 2024-08 a 2026-12, 471 días con partidos, una apuesta al día, cuotas de 1,50 a 2,60, valor ≥ 3 %):
+
+  | Probabilidad | Confianza | Apuestas del día | Esperado | Acierto | ROI |
+  |---|---|---:|---:|---:|---:|
+  | ≥ 60 % | ≥ 0,60 | 0 | | | |
+  | ≥ 60 % | ≥ 0,50 (la actual) | 15 | 64,2 % | 38,5 % | −29,2 % ± 41,5 |
+  | ≥ 60 % | ≥ 0,45 | 18 | 64,6 % | 43,8 % | −22,5 % ± 38,3 |
+  | ≥ 50 % | ≥ 0,50 | 41 | 57,9 % | 40,5 % | −21,1 % ± 27,5 |
+  | ≥ 42 % | ≥ 0,50 | 48 | 56,1 % | 38,6 % | −22,2 % ± 26,5 |
+  | ≥ 42 % | ≥ 0,45 | 59 | 55,9 % | 40,0 % | −20,0 % ± 24,2 |
+
+  Son muy pocas para distinguir unas opciones de otras, y los márgenes incluyen el cero, pero ninguna sale en positivo. Con 0,50 pasa también una apuesta sin precio de mercado afilado (confianza 0,51, solo la probabilidad del modelo): esas dieron 55 apuestas con ≥ 50 % y −17,2 % ± 24,3.
   **Sin líneas de cuarto** (7-11-2026, decisión del dueño): las del hándicap asiático y de Más/Menos goles de 0.25, 0.75, 1.25… no se pueden apostar en sus casas y no se enseñan (`analysis.can_bet`). No cambia ninguna probabilidad: la cuota de cuarto de Pinnacle sigue sirviendo para el precio de referencia.
   **Veredicto de los revisores** (7-11-2026; desde el 19-11-2026, la mesa de apostadores del ADR 0010): no cambia nada de lo anterior, y los pesos de los agentes tampoco. Es una opinión de Claude que se muestra debajo de la apuesta del día. Va «en contra de un equipo en racha» si ese equipo lleva 3 victorias seguidas o 4 de sus últimos 5 partidos, en todas las competiciones, y la apuesta gana cuando ese equipo no gana o no gana por mucho: 1X2, doble oportunidad, empate no válido y hándicaps a favor del rival, y «Menos» en los goles de ese equipo. Sin medir todavía (`experimentos/validacion/veredicto.py`).
 

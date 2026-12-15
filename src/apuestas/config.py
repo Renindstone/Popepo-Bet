@@ -61,7 +61,9 @@ class Settings(BaseSettings):
     # Decisión del dueño (5-11-2026): ni en el corte ni en las listas de apuestas con valor sale nada por debajo
     pick_min_prob: float = 0.60
     pick_min_ev: float = 0.03
-    pick_min_confidence: float = 0.60
+    # Decisión del dueño (15-12-2026; antes, 0,60): sin alineaciones la confianza no pasa de 0,60 y no salía ninguna.
+    # No mejora el resultado: docs/modelos.md, sección 6
+    pick_min_confidence: float = 0.50
     # Córners, tarjetas y demás estadísticas (y props de jugador) no se han validado contra cuotas reales: no
     # pueden ser apuesta del día salvo que se active esto (se siguen mostrando como apuestas con valor)
     pick_allow_stat_markets: bool = False

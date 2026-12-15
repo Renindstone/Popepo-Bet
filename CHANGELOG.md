@@ -8,6 +8,7 @@ Versions up to 0.8.0 were reconstructed on 16-11-2026 from the git history and `
 
 ### Changed
 - **football-data.co.uk is the only source of fixtures and results** (15-12-2026, owner's decision). FotMob put an anti-bot check in front of its API (403 `TURNSTILE_SILENT`) and it isn't bypassed (rule 2): it's switched off (`APUESTAS_FOTMOB_ENABLED`, false by default). Without it there are no line-ups, absences, players, crests, European cups or Nations League. The model barely changes (1X2 log-loss 0.9673, bet365 0.9644; `docs/modelos.md`, section 7).
+- **The bet of the day asks for a confidence of 0.50 instead of 0.60** (owner's decision): without line-ups no bet reached 0.60. It doesn't improve the result (`docs/modelos.md`, section 6).
 
 ### Fixed
 - Without FotMob the nine main leagues had no matches: football-data's rows were dropped unless FotMob had created the match. Now they create it, played or upcoming, and a postponed match moves its date instead of being duplicated.

@@ -278,8 +278,20 @@ Limitation: in old matches the market value is the one at download time, not the
   |---|---|---|
   | Bodø @9.00 | probability 32 %, value +185 %, confidence 0.65 | probability 15 %, value +39 %, confidence 0.31 (can't be the bet of the day) |
   | Napoli @1.30 | probability 44 % | probability 66 % |
-- **Bet of the day**: the highest `value × confidence` with odds between 1.50 and 2.60, prob ≥ 60 %, value ≥ 3 % and confidence ≥ 0.60. **If none qualifies, there's no bet of the day.**
+- **Bet of the day**: the highest `value × confidence` with odds between 1.50 and 2.60, prob ≥ 60 %, value ≥ 3 % and confidence ≥ 0.50. **If none qualifies, there's no bet of the day.**
   **60 % minimum** (5-11-2026, owner's decision; before, 42 %): it also applies to the "Value" lists on Today and on the match page. Probability and value are computed the same way: only which bets are shown changes. With 60 % and value ≥ 3 %, the odds have to be 1.72 or more. **It doesn't improve the result:** in the 2024-08 to 2026-10 backtest (`experimentos/validacion/corte_60.py`, odds from 1.50 to 2.60, value ≥ 3 %, without filtering by confidence), it hits more often, but collects less:
+  **Minimum confidence of 0.50** (15-12-2026, owner's decision, to take a little more risk; before, 0.60 since the start of the project). Without FotMob no match has a line-up, which multiplies confidence by 0.6, so with 0.60 no bet passed. **It doesn't improve the result.** Measured by rebuilding the confidence of a match without a line-up (`experimentos/validacion/corte_confianza.py`, 2024-08 to 2026-12, 471 days with matches, one bet a day, odds 1.50 to 2.60, value ≥ 3 %):
+
+  | Probability | Confidence | Bets of the day | Expected | Hit rate | ROI |
+  |---|---|---:|---:|---:|---:|
+  | ≥ 60 % | ≥ 0.60 | 0 | | | |
+  | ≥ 60 % | ≥ 0.50 (current) | 15 | 64.2 % | 38.5 % | −29.2 % ± 41.5 |
+  | ≥ 60 % | ≥ 0.45 | 18 | 64.6 % | 43.8 % | −22.5 % ± 38.3 |
+  | ≥ 50 % | ≥ 0.50 | 41 | 57.9 % | 40.5 % | −21.1 % ± 27.5 |
+  | ≥ 42 % | ≥ 0.50 | 48 | 56.1 % | 38.6 % | −22.2 % ± 26.5 |
+  | ≥ 42 % | ≥ 0.45 | 59 | 55.9 % | 40.0 % | −20.0 % ± 24.2 |
+
+  Too few bets to tell the options apart, and the margins include zero, but none comes out positive. With 0.50 a bet with no sharp market price also passes (confidence 0.51, the model's probability alone): those gave 55 bets with ≥ 50 % and −17.2 % ± 24.3.
   **No quarter lines** (7-11-2026, owner's decision): Asian handicap and over/under goals lines of 0.25, 0.75, 1.25… can't be bet at their bookmakers and aren't shown (`analysis.can_bet`). No probability changes: Pinnacle's quarter-line price still serves as the reference price.
   **Reviewers' verdict** (7-11-2026; since 19-11-2026, the betting table of ADR 0010): it doesn't change anything above, and neither do the agents' weights. It's Claude's opinion shown below the bet of the day. A bet goes "against a team on a streak" if that team has 3 wins in a row or 4 of its last 5 matches, in all competitions, and the bet wins when that team doesn't win or doesn't win by much: 1X2, double chance, draw no bet and handicaps in favour of the opponent, and "Under" on that team's goals. Not measured yet (`experimentos/validacion/veredicto.py`).
 

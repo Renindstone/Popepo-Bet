@@ -52,7 +52,7 @@ def match(s, kickoff=datetime(2026, 10, 20, 19, tzinfo=UTC)):
 @pytest.mark.parametrize("change, passes", [
     ({"prob": 0.60}, True), ({"prob": 0.59}, False),
     ({}, True),
-    ({"confidence": 0.4}, False),  # poca confianza
+    ({"confidence": 0.50}, True), ({"confidence": 0.49}, False),  # mínimo del dueño desde el 15-12-2026
     ({"odds": 3.5, "ev": 0.2}, False),  # cuota fuera del rango de la apuesta del día
     ({"market": "ou_corners"}, False),  # córners: aún no entran en la apuesta del día
 ])
@@ -67,7 +67,7 @@ def test_recalculation_can_take_it_out_of_the_cut(s):
     day = date(2026, 10, 20)
     p = picks._upsert_pick(s, mt, bet(), day, "pre_lineup")
     s.flush()
-    again = picks._upsert_pick(s, mt, bet(confidence=0.5), day, "confirmed")  # con la alineación baja la confianza
+    again = picks._upsert_pick(s, mt, bet(confidence=0.4), day, "confirmed")  # con la alineación baja la confianza
     assert again.id == p.id and again.qualifies is False
 
 
