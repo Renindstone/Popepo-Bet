@@ -1,11 +1,11 @@
 ---
 name: fotmob-paginas
-description: Referencia guardada, NO activa. Cómo leer datos de las páginas públicas de FotMob (no de su API). Consúltala solo si el dueño confirma que FotMob dio permiso por escrito, o si pregunta por esta opción.
+description: DESCARTADA, no usar. FotMob negó el permiso el 15-12-2026. Solo es el registro de cómo se leían sus páginas públicas.
 ---
 
-# FotMob por sus páginas públicas (guardada, sin usar)
+# FotMob por sus páginas públicas (descartada)
 
-**No la uses para descargar datos sin permiso escrito de FotMob.** La pidió guardar el dueño el 15-12-2026. Lo comprobado
+**No la uses.** El dueño pidió permiso y FotMob dijo que no el 15-12-2026, también para uso personal y gratuito. La pidió guardar el dueño el 15-12-2026. Lo comprobado
 ese día:
 
 - **Funciona:** con tres páginas (una liga y dos partidos), sin navegador ni disfraz, FotMob respondió 200 con
@@ -15,7 +15,7 @@ ese día:
 - **Condiciones de uso** (https://www.fotmob.com/tos.txt, versión del 22-10-2026): prohíben usar sus datos y
   descargarlos con programas de forma sistemática sin consentimiento expreso y por escrito. Contacto: support@fotmob.com.
 
-Con el permiso: `fotmob.league_matches` y `fotmob.match_details` leerían la página en vez de la API, por
+Si algún día hubiera permiso: `fotmob.league_matches` y `fotmob.match_details` leerían la página en vez de la API, por
 `ingest.http.client()` y al ritmo que FotMob acepte, y se activaría `APUESTAS_FOTMOB_ENABLED`. Si aparece una
 verificación («Checking your browser»), se para: no se esquiva (regla 2).
 
