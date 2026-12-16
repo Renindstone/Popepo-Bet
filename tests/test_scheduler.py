@@ -39,7 +39,15 @@ def test_missed_jobs_after_a_night_switched_off(state):
     assert scheduler.missed_jobs(now) == ["results"]
     later = datetime(2026, 10, 20, 9, 30, tzinfo=LIMA)
     assert scheduler.missed_jobs(later) == ["results", "preview", "daily_pick"]
-    assert "backfill" not in scheduler.DAILY_JOBS and scheduler.BACKFILL_PER_HOUR * 15 >= 2500  # ~2-3 días para 6.500
+    assert "backfill" not in scheduler.DAILY_JOBS
+
+
+def test_the_history_leaves_requests_for_the_day():
+    """BSD deja 7.500 peticiones al día y un partido jugado son 3: el historial para antes de gastarlas."""
+    assert scheduler.BACKFILL_PER_DAY * 3 <= 6000
+    assert scheduler.backfill_limit(0) == scheduler.BACKFILL_PER_HOUR
+    assert scheduler.backfill_limit(scheduler.BACKFILL_PER_DAY - 5) == 5
+    assert scheduler.backfill_limit(scheduler.BACKFILL_PER_DAY + 40) == 0
 
 
 def test_preview_is_recovered_after_days_switched_off(state):
@@ -122,16 +130,16 @@ def test_lineup_search_retries_until_the_official_xi(state, monkeypatch):
         season = store.get_season(s, comp, 2026)
         ids = {}
         for fid, lineup_type in ((1, "lastStarting11"), (2, "standard"), (3, None)):
-            home, away = store.fotmob_team(s, 10 * fid, f"Local {fid}"), store.fotmob_team(s, 10 * fid + 1, f"Visita {fid}")
+            home, away = store.source_team(s, 10 * fid, f"Local {fid}"), store.source_team(s, 10 * fid + 1, f"Visita {fid}")
             match = m.Match(competition_id=comp.id, season_id=season.id, fotmob_id=fid, kickoff_utc=kickoff,
                             home_team_id=home.id, away_team_id=away.id, status="scheduled")
             s.add(match)
             s.flush()
             if lineup_type:
-                store.apply_fotmob_details(s, match, fotmob.parse_match_details(payload(fid, lineup_type)))
+                store.apply_details(s, match, fotmob.parse_match_details(payload(fid, lineup_type)))
             ids[lineup_type] = match.id
         uel = store.ensure_competitions(s)["UEL"]
-        home, away = store.fotmob_team(s, 90, "Local UEL"), store.fotmob_team(s, 91, "Visita UEL")
+        home, away = store.source_team(s, 90, "Local UEL"), store.source_team(s, 91, "Visita UEL")
         s.add(m.Match(competition_id=uel.id, season_id=store.get_season(s, uel, 2026).id, fotmob_id=9,
                       kickoff_utc=kickoff, home_team_id=home.id, away_team_id=away.id, status="scheduled"))
         s.flush()
@@ -146,7 +154,7 @@ def test_lineup_search_retries_until_the_official_xi(state, monkeypatch):
         monkeypatch.setattr(scheduler, "datetime", NaiveClock)
         monkeypatch.setattr(scheduler, "session_scope", scope)
         monkeypatch.setattr(scheduler, "_last_pod", {})
-        monkeypatch.setattr(scheduler.pipeline, "sync_fotmob_details", lambda **k: searched.extend(k["match_ids"]))
+        monkeypatch.setattr(scheduler.pipeline, "sync_details", lambda **k: searched.extend(k["match_ids"]))
         monkeypatch.setattr(picks, "generate", lambda: {"date": "2026-10-25", "pick_of_day": None})
         scheduler.job_lineups()
     assert sorted(searched) == sorted([ids["lastStarting11"], ids[None]])

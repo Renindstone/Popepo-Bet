@@ -116,7 +116,7 @@ class EntityAlias(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     entity_type: Mapped[str] = mapped_column(String(10))  # team | player | referee | match
     entity_id: Mapped[int] = mapped_column(Integer, index=True)
-    source: Mapped[str] = mapped_column(String(16))  # fotmob | understat | fdco | espn | oddspapi
+    source: Mapped[str] = mapped_column(String(16))  # bsd | fotmob | understat | fdco | espn | oddspapi
     source_key: Mapped[str] = mapped_column(String(160))  # id de la fuente o nombre normalizado
     source_name: Mapped[str | None] = mapped_column(String(160))
 
@@ -145,6 +145,7 @@ class Match(Base, TimestampMixin):
     referee_id: Mapped[int | None] = mapped_column(ForeignKey("referee.id"), index=True)
     neutral_venue: Mapped[bool] = mapped_column(Boolean, default=False)
     fotmob_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    bsd_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     understat_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     espn_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     details_fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -252,7 +253,7 @@ class Availability(Base, TimestampMixin):
     kind: Mapped[str] = mapped_column(String(12))  # injury | suspension | doubtful | other
     reason: Mapped[str | None] = mapped_column(String(160))
     expected_return: Mapped[str | None] = mapped_column(String(60))
-    source: Mapped[str] = mapped_column(String(16))  # fotmob | manual | derived
+    source: Mapped[str] = mapped_column(String(16))  # bsd | fotmob | manual | derived
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     player: Mapped[Player] = relationship()

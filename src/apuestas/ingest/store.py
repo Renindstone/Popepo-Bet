@@ -1,7 +1,7 @@
 """Guardado en base de datos y resolución de entidades entre fuentes.
 
-La regla general: FotMob define las entidades (equipos, jugadores, partidos) de las competiciones
-principales; football-data.co.uk se "engancha" a esos partidos por fecha + equipos.
+football-data.co.uk es la base; la fuente de detalle (BSD; antes, FotMob) se "engancha" a sus partidos por fecha +
+equipos, o los crea si llega antes, y define los jugadores. `source` dice de cuál de las dos viene cada id.
 """
 
 from __future__ import annotations
@@ -23,7 +23,16 @@ log = logging.getLogger(__name__)
 
 COUNT_STATS = ("shots", "shots_on_target", "corners", "fouls", "yellow_cards", "red_cards", "offsides", "saves")
 # Prioridad de fuentes para estadísticas de conteo (la primera disponible es la "oficial")
-SOURCE_PRIORITY = ("fotmob", "fdco", "espn")
+SOURCE_PRIORITY = ("bsd", "fotmob", "fdco", "espn")
+
+DETAIL_SOURCES = ("bsd", "fotmob")
+# El mismo local contra el mismo visitante es el mismo partido aunque las fuentes den otra fecha (aplazados): en estas
+# ligas, en toda la temporada; en las demás los playoffs repiten pareja meses después y solo vale en 10 días
+PAIR_ONCE = frozenset({"EPL", "BUN", "LAL", "SA", "L1", "POR", "TUR"})
+SAME_PAIR = timedelta(days=10)
+# Con la fuente respondiendo se renuevan cada día (la previa mira los partidos de 4 días)
+STALE_LINEUP = timedelta(hours=48)
+STALE_ABSENCE = timedelta(days=7)
 
 
 # --------------------------------------------------------------------------- catálogo
@@ -45,8 +54,9 @@ def ensure_competitions(s: Session) -> dict[str, m.Competition]:
 
 def ensure_rivalries(s: Session) -> int:
     """Copia a la tabla `rivalry` los clásicos de `core/rivalries.py` cuyos dos equipos ya existen."""
-    names_ = {n for a, b, _ in RIVALRIES for n in (a, b)}
-    ids = dict(s.execute(select(m.Team.name, m.Team.id).where(m.Team.name.in_(names_))).all())
+    # Por la clave del nombre: cada fuente llama distinto al mismo club ("Man United", "Manchester United")
+    wanted = {names.team_key(n): n for a, b, _ in RIVALRIES for n in (a, b)}
+    ids = {wanted[k]: tid for name, tid in s.execute(select(m.Team.name, m.Team.id)) if (k := names.team_key(name)) in wanted}
     have = set(s.execute(select(m.Rivalry.team_a_id, m.Rivalry.team_b_id)).all())
     added = 0
     for a, b, name in RIVALRIES:
@@ -114,8 +124,8 @@ def resolve_team(
         team = s.get(m.Team, match_id)
         if country and not team.country:
             team.country = country
-        if source == "fotmob" and team.name != name and s.scalar(select(m.Team.id).where(m.Team.name == name)) is None:
-            team.name = name  # FotMob tiene los nombres más completos
+        if source in DETAIL_SOURCES:
+            _full_name(s, team, name)
     else:
         unique_name = name
         if s.scalar(select(m.Team.id).where(m.Team.name == name)) is not None:
@@ -127,8 +137,15 @@ def resolve_team(
     return team
 
 
-def fotmob_team(s: Session, fotmob_id: int, name: str, country: str | None = None) -> m.Team:
-    return resolve_team(s, "fotmob", str(fotmob_id), name, country)
+def _full_name(s: Session, team: m.Team, name: str) -> None:
+    """Las fuentes de detalle tienen los nombres más completos."""
+    if team.name != name and s.scalar(select(m.Team.id).where(m.Team.name == name)) is None:
+        team.name = name
+        s.flush()
+
+
+def source_team(s: Session, source_id: int, name: str, country: str | None = None, source: str = "fotmob") -> m.Team:
+    return resolve_team(s, source, str(source_id), name, country)
 
 
 def learn_team_alias(s: Session, team_id: int, source: str, source_key: str, name: str) -> None:
@@ -147,14 +164,17 @@ def resolve_player(
     market_value: float | None = None,
     season_rating: float | None = None,
     seen_on: date | None = None,
+    source: str = "fotmob",
 ) -> m.Player:
-    pid = _alias(s, "player", "fotmob", str(fotmob_id))
+    # shortcut: los jugadores se reconocen por el id de su fuente; una BD con historial de FotMob y BSD los tendría
+    # dos veces. Unirlos por nombre y equipo si alguien activa BSD sobre una BD así
+    pid = _alias(s, "player", source, str(fotmob_id))
     player = s.get(m.Player, pid) if pid is not None else None
     if player is None:
         player = m.Player(name=name, position=position, current_team_id=team.id if team else None)
         s.add(player)
         s.flush()
-        _add_alias(s, "player", player.id, "fotmob", str(fotmob_id), name)
+        _add_alias(s, "player", player.id, source, str(fotmob_id), name)
     if position and not player.position:
         player.position = position
     if market_value:
@@ -194,14 +214,10 @@ def resolve_referee(s: Session, name: str, country: str | None = None, source: s
         if score > best_score:
             best, best_score = ref, score
     if best is None or best_score < 90:
-        if source != "fotmob":
-            # Para nombres abreviados ("T Bramall") preferimos esperar al nombre completo de FotMob,
-            # pero si no existe lo creamos igualmente.
-            pass
         best = m.Referee(name=name, country=country)
         s.add(best)
         s.flush()
-    elif source == "fotmob" and len(name) > len(best.name):
+    elif source in DETAIL_SOURCES and len(name) > len(best.name):  # "T Bramall" -> "Thomas Bramall"
         best.name = name
     _add_alias(s, "referee", best.id, source, names.person_key(name), name)
     return best
@@ -210,31 +226,53 @@ def resolve_referee(s: Session, name: str, country: str | None = None, source: s
 # --------------------------------------------------------------------------- partidos
 
 
-def upsert_fotmob_match(s: Session, comp: m.Competition, season: m.Season, fm: FMMatch) -> m.Match:
-    match = s.scalar(select(m.Match).where(m.Match.fotmob_id == fm.fotmob_id))
+def learn_teams(s: Session, comp: m.Competition, fixtures: Iterable[FMMatch], source: str) -> None:
+    """Reconoce a los equipos por los partidos que ya creó football-data, aunque cada fuente los llame distinto. Va antes
+    de guardar ninguno: una eliminatoria que football-data no trae crearía otro club ("VfL Bochum 1848" por "Bochum")."""
+    for fm in fixtures:
+        sides = ((fm.home_id, fm.home_name, "home_team"), (fm.away_id, fm.away_name, "away_team"))
+        if all(_alias(s, "team", source, str(tid)) is not None for tid, _, _ in sides):
+            continue
+        match = find_match(s, comp.id, fm.kickoff_utc, fm.home_name, fm.away_name)
+        for tid, name, side in sides if match is not None else ():
+            if _alias(s, "team", source, str(tid)) is None:
+                team = getattr(match, side)
+                learn_team_alias(s, team.id, source, str(tid), name)
+                _full_name(s, team, name)
+
+
+def _same_pair(comp: m.Competition, season: m.Season, kickoff_utc: datetime, home: m.Team, away: m.Team):
+    """Consulta del partido con esos equipos que es el mismo que este (ver PAIR_ONCE)."""
+    query = select(m.Match).where(
+        m.Match.competition_id == comp.id, m.Match.home_team_id == home.id, m.Match.away_team_id == away.id)
+    if comp.code in PAIR_ONCE:
+        return query.where(m.Match.season_id == season.id)
+    return query.where(m.Match.kickoff_utc >= kickoff_utc - SAME_PAIR, m.Match.kickoff_utc <= kickoff_utc + SAME_PAIR)
+
+
+def upsert_match(s: Session, comp: m.Competition, season: m.Season, fm: FMMatch, source: str = "fotmob") -> m.Match:
+    id_col = f"{source}_id"
+    match = s.scalar(select(m.Match).where(getattr(m.Match, id_col) == fm.fotmob_id))
     cdef = COMPETITIONS.get(comp.code)
     country = NATIONAL_TEAM if cdef is not None and cdef.national else None
-    home = fotmob_team(s, fm.home_id, fm.home_name, country)
-    away = fotmob_team(s, fm.away_id, fm.away_name, country)
+    if source == "bsd" and country is None and cdef is not None and not cdef.is_cup:
+        country = cdef.country
+    home = source_team(s, fm.home_id, fm.home_name, country, source)
+    away = source_team(s, fm.away_id, fm.away_name, country, source)
     if match is None:
-        # Liga que era "light" sin FotMob (Portugal y Bélgica hasta el 29-10-2026, Turquía hasta el 30-10): football-data ya creó el partido
-        match = s.scalar(select(m.Match).where(
-            m.Match.competition_id == comp.id, m.Match.fotmob_id.is_(None),
-            m.Match.home_team_id == home.id, m.Match.away_team_id == away.id,
-            m.Match.kickoff_utc >= fm.kickoff_utc - timedelta(hours=40),
-            m.Match.kickoff_utc <= fm.kickoff_utc + timedelta(hours=40),
-        ))
+        # football-data ya creó el partido
+        match = s.scalar(_same_pair(comp, season, fm.kickoff_utc, home, away).where(getattr(m.Match, id_col).is_(None)))
         if match is not None:
-            match.fotmob_id = fm.fotmob_id
+            setattr(match, id_col, fm.fotmob_id)
     if match is None:
         match = m.Match(
             competition_id=comp.id,
             season_id=season.id,
-            fotmob_id=fm.fotmob_id,
             kickoff_utc=fm.kickoff_utc,
             home_team_id=home.id,
             away_team_id=away.id,
             neutral_venue=cdef is not None and cdef.neutral,
+            **{id_col: fm.fotmob_id},
         )
         s.add(match)
     match.kickoff_utc = fm.kickoff_utc
@@ -242,8 +280,26 @@ def upsert_fotmob_match(s: Session, comp: m.Competition, season: m.Season, fm: F
     match.status = fm.status
     if fm.status == "finished":
         match.home_goals, match.away_goals = fm.home_goals, fm.away_goals
+        if fm.home_goals_ht is not None and fm.away_goals_ht is not None:
+            match.home_goals_ht, match.away_goals_ht = fm.home_goals_ht, fm.away_goals_ht
+    if fm.referee:
+        match.referee_id = resolve_referee(s, fm.referee, fm.referee_country, source).id
     s.flush()
     return match
+
+
+def played(s: Session, match: m.Match, source: str) -> FMMatch | None:
+    """El partido como lo daría el calendario de la fuente, si ya tiene resultado: ahorra volver a pedirlo."""
+    if match.status != "finished" or match.home_goals is None:
+        return None
+    ids = dict(s.execute(select(m.EntityAlias.entity_id, m.EntityAlias.source_key).where(
+        m.EntityAlias.entity_type == "team", m.EntityAlias.source == source,
+        m.EntityAlias.entity_id.in_([match.home_team_id, match.away_team_id]))).all())
+    if len(ids) < 2:
+        return None
+    return FMMatch(getattr(match, f"{source}_id"), match.kickoff_utc, int(ids[match.home_team_id]), match.home_team.name,
+                   int(ids[match.away_team_id]), match.away_team.name, match.round, match.status, match.home_goals,
+                   match.away_goals, match.home_goals_ht, match.away_goals_ht)
 
 
 def find_match(
@@ -290,18 +346,13 @@ def create_light_match(
     home_goals: int | None,
     away_goals: int | None,
 ) -> m.Match:
-    same_teams = select(m.Match).where(
-        m.Match.competition_id == comp.id, m.Match.home_team_id == home.id, m.Match.away_team_id == away.id)
-    match = s.scalar(same_teams.where(
-        m.Match.kickoff_utc >= kickoff_utc - timedelta(hours=40),
-        m.Match.kickoff_utc <= kickoff_utc + timedelta(hours=40),
-    ))
+    match = s.scalar(_same_pair(comp, season, kickoff_utc, home, away))
     if match is None:
-        # Aplazado: el mismo partido, aún sin jugar, con otra fecha
-        match = s.scalar(same_teams.where(
+        match = s.scalar(select(m.Match).where(
+            m.Match.competition_id == comp.id, m.Match.home_team_id == home.id, m.Match.away_team_id == away.id,
             m.Match.season_id == season.id, m.Match.status == "scheduled", m.Match.fotmob_id.is_(None)))
-        if match is not None:
-            match.kickoff_utc = kickoff_utc
+    if match is not None and match.status == "scheduled" and abs(match.kickoff_utc - kickoff_utc) > timedelta(hours=40):
+        match.kickoff_utc = kickoff_utc  # aplazado: el mismo partido, aún sin jugar, con otra fecha
     if match is None:
         match = m.Match(
             competition_id=comp.id,
@@ -379,14 +430,14 @@ def reconcile(s: Session, match: m.Match) -> None:
     s.flush()
 
 
-# --------------------------------------------------------------------------- detalles FotMob
+# --------------------------------------------------------------------------- detalles del partido
 
 
-def apply_fotmob_details(s: Session, match: m.Match, det: FMDetails, stats_only: bool = False) -> None:
+def apply_details(s: Session, match: m.Match, det: FMDetails, stats_only: bool = False, source: str = "fotmob") -> None:
     """`stats_only` (Europa League y Conference): resultado, árbitro y estadísticas de equipo, sin alineaciones, bajas
     ni jugadores. Sus onces rotados cambiarían el once típico de los equipos de liga y sus jugadores no se usan."""
-    home = fotmob_team(s, det.home_id, match.home_team.name)
-    away = fotmob_team(s, det.away_id, match.away_team.name)
+    home = source_team(s, det.home_id, match.home_team.name, source=source)
+    away = source_team(s, det.away_id, match.away_team.name, source=source)
     team_by_fid = {det.home_id: home, det.away_id: away}
     seen_on = det.kickoff_utc.date()
     # Jugar con la selección no es un fichaje: el jugador sigue en su club (`resolve_player` sin equipo)
@@ -400,7 +451,7 @@ def apply_fotmob_details(s: Session, match: m.Match, det: FMDetails, stats_only:
         match.home_goals_ht, match.away_goals_ht = det.home_goals_ht, det.away_goals_ht
     match.kickoff_utc = det.kickoff_utc
     if det.referee:
-        match.referee_id = resolve_referee(s, det.referee, det.referee_country).id
+        match.referee_id = resolve_referee(s, det.referee, det.referee_country, source).id
 
     # Alineación: se reemplaza completa (prevista -> confirmada)
     if det.players and not stats_only:
@@ -412,7 +463,7 @@ def apply_fotmob_details(s: Session, match: m.Match, det: FMDetails, stats_only:
                 continue
             player = resolve_player(
                 s, p.fotmob_id, p.name, None if national else team, p.position, p.market_value, p.season_rating,
-                seen_on
+                seen_on, source
             )
             s.add(
                 m.Lineup(
@@ -437,13 +488,13 @@ def apply_fotmob_details(s: Session, match: m.Match, det: FMDetails, stats_only:
     if not det.finished and not stats_only:
         for team in (home, away):
             reported = [u for u in det.unavailable if team_by_fid.get(u.team_fotmob_id) is team]
-            update_availability(s, team, reported, seen_on, national)
+            update_availability(s, team, reported, seen_on, national, source)
 
     # Estadísticas de equipo
     for fid, stats in det.team_stats.items():
         team = team_by_fid.get(fid)
         if team is not None:
-            set_observations(s, match, team.id, "fotmob", stats)
+            set_observations(s, match, team.id, source, stats)
 
     # Estadísticas por jugador
     if det.player_stats and not stats_only:
@@ -453,7 +504,7 @@ def apply_fotmob_details(s: Session, match: m.Match, det: FMDetails, stats_only:
             team = team_by_fid.get(row.get("team_fotmob_id"))
             if team is None or not row.get("minutes"):
                 continue
-            player = resolve_player(s, fid, row.get("name") or "", None if national else team, seen_on=seen_on)
+            player = resolve_player(s, fid, row.get("name") or "", None if national else team, seen_on=seen_on, source=source)
             s.add(
                 m.PlayerMatchStats(
                     match_id=match.id,
@@ -469,8 +520,24 @@ def apply_fotmob_details(s: Session, match: m.Match, det: FMDetails, stats_only:
     reconcile(s, match)
 
 
-def update_availability(s: Session, team: m.Team, reported: Iterable, seen_on: date, national: bool = False) -> None:
-    """Marca como activas las bajas informadas y desactiva las que ya no aparecen (fuente fotmob).
+def expire_stale(s: Session) -> None:
+    """Si la fuente de detalle deja de responder, sus alineaciones probables y sus bajas viejas no se usan como si
+    fueran de hoy. Las bajas puestas a mano se quedan."""
+    now = datetime.now(UTC)
+    for match in s.scalars(select(m.Match).where(
+            m.Match.status == "scheduled", m.Match.lineup_status == "predicted", m.Match.kickoff_utc > now,
+            m.Match.details_fetched_at < now - STALE_LINEUP)):
+        s.query(m.Lineup).filter(m.Lineup.match_id == match.id).delete()
+        match.lineup_status = match.lineup_info = None
+    s.query(m.Availability).filter(
+        m.Availability.active.is_(True), m.Availability.source.in_(DETAIL_SOURCES),
+        m.Availability.last_seen_at < now - STALE_ABSENCE).update({"active": False})
+    s.flush()
+
+
+def update_availability(s: Session, team: m.Team, reported: Iterable, seen_on: date, national: bool = False,
+                        source: str = "fotmob") -> None:
+    """Marca como activas las bajas informadas y desactiva las que ya no aparecen (de esa fuente).
 
     `national`: el equipo es una selección; el jugador no cambia de club por ser baja con ella."""
     now = datetime.now(UTC)
@@ -478,18 +545,18 @@ def update_availability(s: Session, team: m.Team, reported: Iterable, seen_on: d
         a.player_id: a
         for a in s.scalars(
             select(m.Availability).where(
-                m.Availability.team_id == team.id, m.Availability.active.is_(True), m.Availability.source == "fotmob"
+                m.Availability.team_id == team.id, m.Availability.active.is_(True), m.Availability.source == source
             )
         )
     }
     seen: set[int] = set()
     for u in reported:
         player = resolve_player(s, u.fotmob_id, u.name, None if national else team, None, u.market_value,
-                                u.season_rating, seen_on)
+                                u.season_rating, seen_on, source)
         seen.add(player.id)
         row = current.get(player.id)
         if row is None:
-            row = m.Availability(player_id=player.id, team_id=team.id, kind=u.kind, source="fotmob")
+            row = m.Availability(player_id=player.id, team_id=team.id, kind=u.kind, source=source)
             s.add(row)
         row.kind, row.reason, row.expected_return = u.kind, u.reason, u.expected_return
         row.active, row.last_seen_at = True, now

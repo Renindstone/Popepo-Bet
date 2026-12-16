@@ -137,7 +137,7 @@ def test_fotmob_adopts_the_football_data_match_of_a_league_that_was_light(s):
     old = store.create_light_match(s, comp, season, kickoff, home, away, 2, 1)
     fm = FMMatch(fotmob_id=4818355, kickoff_utc=kickoff, home_id=1773, home_name="OH Leuven", away_id=9985,
                  away_name="Standard Liège", round="7", status="finished", home_goals=2, away_goals=1)
-    match = store.upsert_fotmob_match(s, comp, season, fm)
+    match = store.upsert_match(s, comp, season, fm)
     assert match.id == old.id and match.fotmob_id == 4818355
     assert (match.home_team_id, match.away_team_id) == (home.id, away.id)
     assert s.scalar(select(m.Match.id).where(m.Match.competition_id == comp.id).offset(1)) is None
@@ -146,7 +146,7 @@ def test_fotmob_adopts_the_football_data_match_of_a_league_that_was_light(s):
     final = FMMatch(fotmob_id=5268800, kickoff_utc=datetime(2026, 5, 29, 16, 30, tzinfo=UTC), home_id=1773,
                     home_name="OH Leuven", away_id=9985, away_name="Standard Liège", round="final",
                     status="finished", home_goals=0, away_goals=1)
-    assert store.upsert_fotmob_match(s, comp, season, final).id != old.id
+    assert store.upsert_match(s, comp, season, final).id != old.id
 
 
 @pytest.mark.parametrize(

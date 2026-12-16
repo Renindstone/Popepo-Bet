@@ -54,7 +54,7 @@ def test_sync_downloads_the_four_divisions_and_skips_missing_seasons(monkeypatch
     monkeypatch.setattr(pipeline, "_run", lambda source, task, fn: fn())
     monkeypatch.setattr(pipeline.store, "ensure_competitions", lambda s: {"UNL": None})
     monkeypatch.setattr(pipeline.store, "get_season", lambda s, comp, year: None)
-    pipeline.sync_fotmob_leagues([2023, 2024, 2025, 2026], codes=["UNL"])
+    pipeline.sync_leagues([2023, 2024, 2025, 2026], codes=["UNL"])
     assert asked == [(lid, season) for season in ("2024/2025", "2026/2027") for lid in (9806, 9807, 9808, 9809)]
 
 
@@ -69,7 +69,7 @@ def _match(s, code: str, fid: int = 1) -> m.Match:
     fm = FMMatch(fotmob_id=fid, kickoff_utc=datetime(2026, 11, 12, 19, 45, tzinfo=UTC), home_id=8491,
                  home_name="England", away_id=10155, away_name="Croatia", round="5", status="scheduled",
                  home_goals=None, away_goals=None)
-    return store.upsert_fotmob_match(s, comp, store.get_season(s, comp, 2026), fm)
+    return store.upsert_match(s, comp, store.get_season(s, comp, 2026), fm)
 
 
 def test_national_teams_are_marked_and_never_match_a_club(s):
@@ -78,7 +78,7 @@ def test_national_teams_are_marked_and_never_match_a_club(s):
     fm = FMMatch(fotmob_id=2, kickoff_utc=datetime(2026, 11, 13, 19, 45, tzinfo=UTC), home_id=8495,
                  home_name="Andorra", away_id=8496, away_name="Gibraltar", round="5", status="scheduled",
                  home_goals=None, away_goals=None)
-    match = store.upsert_fotmob_match(s, comp, store.get_season(s, comp, 2026), fm)
+    match = store.upsert_match(s, comp, store.get_season(s, comp, 2026), fm)
     assert match.home_team_id != club.id
     assert match.home_team.country == NATIONAL_TEAM and match.home_team.name == "Andorra (Selección)"
     assert not match.neutral_venue
@@ -86,11 +86,11 @@ def test_national_teams_are_marked_and_never_match_a_club(s):
     final = FMMatch(fotmob_id=3, kickoff_utc=datetime(2026, 7, 19, 19, 0, tzinfo=UTC), home_id=8495,
                     home_name="Andorra", away_id=8496, away_name="Gibraltar", round="final", status="finished",
                     home_goals=1, away_goals=0)
-    assert store.upsert_fotmob_match(s, wc, store.get_season(s, wc, 2025), final).neutral_venue
+    assert store.upsert_match(s, wc, store.get_season(s, wc, 2025), final).neutral_venue
 
 
 def test_playing_for_the_national_team_is_not_a_transfer(s):
-    club = store.fotmob_team(s, 9823, "Bayern München")
+    club = store.source_team(s, 9823, "Bayern München")
     kane = store.resolve_player(s, 194165, "Harry Kane", club, "FW")
     match = _match(s, "UNL")
     det = FMDetails(fotmob_id=1, finished=False, cancelled=False, kickoff_utc=match.kickoff_utc, home_id=8491,
@@ -99,7 +99,7 @@ def test_playing_for_the_national_team_is_not_a_transfer(s):
                     players=[FMPlayer(194165, "Harry Kane", 8491, "FW", True, 9e7, 7.9),
                              FMPlayer(555, "Nuevo Sin Club", 8491, "MF", True, None, None)],
                     unavailable=[FMUnavailable(777, "Lesionado", 10155, "injury", "Knee", None, None, None)])
-    store.apply_fotmob_details(s, match, det)
+    store.apply_details(s, match, det)
     assert kane.current_team_id == club.id
     assert s.scalar(select(m.Transfer.id)) is None
     new = s.scalar(select(m.Player).where(m.Player.name == "Nuevo Sin Club"))
@@ -112,8 +112,8 @@ def test_playing_for_the_national_team_is_not_a_transfer(s):
 
 def test_player_model_ignores_national_team_matches(s):
     """Las proyecciones de jugador de los clubes no cambian por lo que hagan con su selección."""
-    club = store.fotmob_team(s, 9823, "Bayern München")
-    rival = store.fotmob_team(s, 9789, "Dortmund")
+    club = store.source_team(s, 9823, "Bayern München")
+    rival = store.source_team(s, 9789, "Dortmund")
     kane = store.resolve_player(s, 194165, "Harry Kane", club, "FW")
     bun = store.ensure_competitions(s)["BUN"]
     league = m.Match(competition_id=bun.id, season_id=store.get_season(s, bun, 2026).id, home_team_id=club.id,

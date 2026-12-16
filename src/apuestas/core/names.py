@@ -67,6 +67,16 @@ _TEAM_SEEDS = {
     # Turquía: football-data (izquierda) frente a FotMob (derecha), 30-10-2026
     "ad demirspor": "adana demirspor", "amedspor": "amed sportif", "bodrumspor": "bodrum",
     "karagumruk": "fatih karagumruk",
+    # BSD (izquierda), 16-12-2026
+    "stade brestois": "brest", "real racing": "racing santander", "real racing club": "racing santander",
+    "vitoria": "vitoria guimaraes", "vitoria sc": "vitoria guimaraes", "besiktas jk": "besiktas",
+    "rsc anderlecht": "anderlecht", "club brugge kv": "club brugge", "sporting braga": "braga",
+    # BSD (izquierda) frente a las ligas extra de football-data (derecha), revisados a mano
+    "red bull salzburg": "salzburg", "austria wien": "austria vienna", "tromso il": "tromso",
+    "saint gallen 1879": "saint gallen", "lausanne sport": "lausanne", "wisla krakow": "wisla", "kalmar ff": "kalmar",
+    "ifk goteborg": "goteborg", "mjallby aif": "mjallby", "sepsi osk sfantu gheorghe": "sepsi sf gheorghe",
+    "fcv farul constanta": "farul constanta", "cfr 1907 cluj": "cfr cluj", "corvinul hunedoara": "corvinul",
+    "kuopion palloseura": "kups", "universitatea cluj": "u cluj", "aris thessaloniki": "aris",
     # Países Bajos: football-data (izquierda) frente a FotMob (derecha), 21-11-2026
     "den haag": "ado den haag", "for sittard": "fortuna sittard", "waalwijk": "rkc waalwijk", "zwolle": "pec zwolle",
     # Selecciones (10-11-2026): como las llama Betano en español y variantes en inglés, frente a FotMob (derecha)
@@ -175,6 +185,11 @@ NATIONAL_ES = {
 # El nombre en español también se encuentra al buscar o al evaluar una cuota
 for _en, _es in NATIONAL_ES.items():
     _TEAM_SEEDS.setdefault(normalize(_es), team_key(_en))
+
+
+def national(name: str) -> str:
+    """La selección con el nombre que usamos ("Turkey" -> "Turkiye"), lo escriba como lo escriba la fuente."""
+    return next((en for en in NATIONAL_ES if team_key(en) == team_key(name)), name)
 
 
 def person_key(name: str) -> str:

@@ -5,7 +5,7 @@ import { apiUrl, DIRECT_API_URL } from "@/lib/api";
 
 const noop = () => () => {};
 
-/** Escudo del equipo (lo sirve la API desde la caché de FotMob). Si no hay escudo, no ocupa sitio. */
+/** Escudo del equipo (lo sirve la API desde la caché de BSD). Si no hay escudo, no ocupa sitio. */
 export function Crest({ id, size = 20, className = "" }: { id: number | null | undefined; size?: number; className?: string }) {
   const base = useSyncExternalStore(noop, apiUrl, () => DIRECT_API_URL);
   const [failed, setFailed] = useState(false);

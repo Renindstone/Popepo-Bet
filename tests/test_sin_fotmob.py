@@ -121,10 +121,10 @@ def test_fotmob_is_off_by_default_and_gets_no_requests(s, monkeypatch):
     def asked(*a, **k):
         raise AssertionError("no se debe pedir nada a FotMob")
 
-    monkeypatch.setattr(pipeline, "get_settings", lambda: SimpleNamespace(fotmob_enabled=False))
+    monkeypatch.setattr(pipeline, "get_settings", lambda: SimpleNamespace(fotmob_enabled=False, bsd_key=""))
     monkeypatch.setattr(pipeline.fotmob, "league_matches", asked)
-    assert pipeline.sync_fotmob_leagues([2026]) == 0
-    assert pipeline.sync_fotmob_details() == 0
+    assert pipeline.sync_leagues([2026]) == 0
+    assert pipeline.sync_details() == 0
     assert s.scalar(select(m.IngestionRun.id)) is None
     from apuestas.config import Settings
 

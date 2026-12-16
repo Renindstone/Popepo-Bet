@@ -227,7 +227,7 @@ def absences(team: str) -> dict:
 
 def add_absence(team: str, player: str, kind: str = "injury", reason: str | None = None,
                 expected_return: str | None = None) -> dict:
-    """Baja manual (p.ej. leída en una rueda de prensa antes de que la publique FotMob)."""
+    """Baja manual (p.ej. leída en una rueda de prensa antes de que la publique la fuente)."""
     with session_scope() as s:
         t = find_team(s, team)
         p = find_player(s, player, team_id=t.id)
@@ -327,7 +327,7 @@ def register_bet(username: str, match_ref: str | int, market: str, selection: st
 
 
 def match_lineups(match_ref: str | int) -> dict:
-    """Alineaciones de un partido como las muestra FotMob: probables hasta que se confirman, con formación,
+    """Alineaciones de un partido: probables hasta que se confirman, con formación,
     dorsales y posición en el campo, más suplentes (solo confirmadas) y bajas de cada equipo."""
     tz = get_settings().tz
     with session_scope() as s:
@@ -388,17 +388,17 @@ def match_book_odds(match_ref: str | int, bookmaker: str = "betano") -> dict:
                 "odds": out}
 
 
-TEAM_LOGO_URL = "https://images.fotmob.com/image_resources/logo/teamlogo/{}.png"
+TEAM_LOGO_URL = "https://sports.bzzoiro.com/img/team/{}/"
 LOGO_TTL = 30 * 86400  # los escudos casi no cambian
 
 
 def team_logo(team_id: int) -> bytes:
-    """Escudo del equipo (PNG de FotMob), descargado una vez con el cliente educado y guardado en la caché."""
+    """Escudo del equipo (PNG de BSD), descargado una vez con el cliente educado y guardado en la caché."""
     from apuestas.ingest.http import client
 
     with session_scope() as s:
         fid = s.scalar(select(m.EntityAlias.source_key).where(
-            m.EntityAlias.entity_type == "team", m.EntityAlias.source == "fotmob",
+            m.EntityAlias.entity_type == "team", m.EntityAlias.source == "bsd",
             m.EntityAlias.entity_id == team_id).limit(1))
     if not fid or not str(fid).isdigit():
         raise NotFound(f"Sin escudo para el equipo {team_id}")
@@ -583,8 +583,11 @@ def failure_reason(error: str | None) -> str | None:
 
 
 def data_status() -> dict:
-    # Fuentes que ya no se usan: su último fallo no se muestra (Understat, retirada el 19-11-2026; FotMob, apagada)
-    retired = ["understat"] if get_settings().fotmob_enabled else ["understat", "fotmob"]
+    from apuestas.ingest.pipeline import detail_source
+
+    # Fuentes que ya no se usan: su último fallo no se muestra (Understat, retirada el 19-11-2026, y FotMob o BSD
+    # cuando no son la fuente de detalle)
+    retired = {"understat", "fotmob", "bsd"} - {detail_source()}
     with session_scope() as s:
         last = {}
         for src, task, fin, status, error in s.execute(

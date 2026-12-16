@@ -43,11 +43,11 @@ def ingest_all(
 
 @ingest_app.command("details")
 def ingest_details(days: int = 4, backfill: int = 300, force: bool = False, verbose: bool = False) -> None:
-    """Detalles FotMob: alineaciones, bajas, árbitro y estadísticas."""
+    """Detalles de los partidos (BSD): alineaciones, bajas, árbitro y estadísticas."""
     from apuestas.ingest import pipeline
 
     _logging(verbose)
-    n = pipeline.sync_fotmob_details(days_ahead=days, backfill_limit=backfill, force_upcoming=force)
+    n = pipeline.sync_details(days_ahead=days, backfill_limit=backfill, force_upcoming=force)
     console.print(f"{n} partidos actualizados")
 
 

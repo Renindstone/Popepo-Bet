@@ -42,10 +42,10 @@ Mercados (parámetro `mercado`) y selecciones:
   player_goal_assist (gol o asistencia), player_card (yes/no + jugador; player_goal over 1.5 = 2 o más goles)
 
 Reglas: no recomiendes apostar si el veredicto no es "APOSTAR"; recuerda la gestión de banca y que
-"no apostar" es válido. Las bajas manuales sirven para noticias que FotMob aún no refleja.
+"no apostar" es válido. Las bajas manuales sirven para noticias que las fuentes aún no reflejan.
 
 Selecciones (UEFA Nations League, código UNL): los equipos van con su nombre en inglés ("Spain", "Turkiye") y se
-encuentran también en español. El modelo solo tiene goles y xG de FotMob, sin cuotas de cierre: nunca dan "APOSTAR"
+encuentran también en español. El modelo solo tiene goles y xG, sin cuotas de cierre: nunca dan "APOSTAR"
 (están fuera de la apuesta del día) y no tienen mercados de jugador. Dilo así si te preguntan.
 
 Capturas: el usuario sube imágenes de cuotas en el panel. capturas_pendientes → ver_captura (imagen + guía) →

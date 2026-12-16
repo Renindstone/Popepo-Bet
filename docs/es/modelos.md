@@ -720,6 +720,8 @@ Jugadores fuera de muestra (como en Portugal y Bélgica): corte del 15-01-2026, 
 
 OddsPapi: con ocho competiciones ya eran 2 peticiones por casa casi cada día y la API admite 5 torneos por petición, así que la novena añade de 0 a 10 al mes (70-112 con el calendario de 2025-26). Lo aprobó el dueño el 30-10-2026.
 
+**Con el calendario y las copas de BSD** (16-12-2026; el detalle de los partidos jugados aún se estaba descargando). El mismo `apuestas backtest`, ahora entrenando también con la Champions y las demás copas: 0,9670 (bet365 0,9643, Pinnacle 0,9640, mezcla 0,9636), frente a 0,9673 solo con football-data: igual, y **sigue detrás de las casas**. Por repetir, con `--lineups`, cuando el historial esté completo.
+
 **Sin FotMob, solo football-data** (15-12-2026). `apuestas backtest`, 2024-08 → 2026-06, nueve ligas, 5.968 partidos, sobre la base de datos nueva (sin xG, alineaciones ni jugadores de FotMob). El modelo da 0,9673 (bet365 0,9644, Pinnacle 0,9641, mezcla 25/75 0,9638): **sigue detrás de las casas**, como antes. Log-loss 1X2 del modelo por liga frente a la última medición con FotMob (11-11-2026):
 
 | | EPL | BUN | LAL | SA | L1 | POR | BEL | TUR |

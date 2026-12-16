@@ -36,6 +36,7 @@ class Competition:
     is_cup: bool = False
     fd_code: str | None = None  # football-data.co.uk
     fotmob_id: int | None = None  # fotmob.com
+    bsd_id: int | None = None  # sports.bzzoiro.com
     fd_extra: str | None = None  # football-data.co.uk, liga "extra" (new/XXX.csv)
     calendar_year: bool = False  # temporada de marzo a noviembre (se identifica por el año natural)
     fotmob_stats: bool = False  # nivel "light": árbitro y estadísticas de equipo de FotMob de los partidos jugados
@@ -52,20 +53,20 @@ COMPETITIONS: dict[str, Competition] = {
     c.code: c
     for c in [
         # --- Análisis completo ---
-        Competition("EPL", "Premier League", "England", "full", fd_code="E0", fotmob_id=47),
-        Competition("BUN", "Bundesliga", "Germany", "full", fd_code="D1", fotmob_id=54),
-        Competition("LAL", "LaLiga", "Spain", "full", fd_code="SP1", fotmob_id=87),
-        Competition("SA", "Serie A", "Italy", "full", fd_code="I1", fotmob_id=55),
-        Competition("L1", "Ligue 1", "France", "full", fd_code="F1", fotmob_id=53),
-        Competition("POR", "Primeira Liga", "Portugal", "full", fd_code="P1", fotmob_id=61),
+        Competition("EPL", "Premier League", "England", "full", fd_code="E0", fotmob_id=47, bsd_id=1),
+        Competition("BUN", "Bundesliga", "Germany", "full", fd_code="D1", fotmob_id=54, bsd_id=5),
+        Competition("LAL", "LaLiga", "Spain", "full", fd_code="SP1", fotmob_id=87, bsd_id=3),
+        Competition("SA", "Serie A", "Italy", "full", fd_code="I1", fotmob_id=55, bsd_id=4),
+        Competition("L1", "Ligue 1", "France", "full", fd_code="F1", fotmob_id=53, bsd_id=6),
+        Competition("POR", "Primeira Liga", "Portugal", "full", fd_code="P1", fotmob_id=61, bsd_id=2),
         # Fase regular y playoffs (los puntos se dividen a la mitad): FotMob y football-data traen los dos
-        Competition("BEL", "Pro League", "Belgium", "full", fd_code="B1", fotmob_id=40),
-        Competition("TUR", "Süper Lig", "Turkey", "full", fd_code="T1", fotmob_id=71),
+        Competition("BEL", "Pro League", "Belgium", "full", fd_code="B1", fotmob_id=40, bsd_id=14),
+        Competition("TUR", "Süper Lig", "Turkey", "full", fd_code="T1", fotmob_id=71, bsd_id=11),
         # En prueba desde el 21-11-2026 (decisión del dueño): sin apuesta del día hasta medirla con el backtest
-        Competition("NED", "Eredivisie", "Netherlands", "full", fd_code="N1", fotmob_id=57, picks=False),
-        Competition("UCL", "Champions League", "Europe", "full", is_cup=True, fotmob_id=42),
+        Competition("NED", "Eredivisie", "Netherlands", "full", fd_code="N1", fotmob_id=57, bsd_id=10, picks=False),
+        Competition("UCL", "Champions League", "Europe", "full", is_cup=True, fotmob_id=42, bsd_id=7),
         # Selecciones. Las ligas A, B, C y D son cuatro ligas en FotMob y un solo torneo en OddsPapi
-        Competition("UNL", "UEFA Nations League", "Europe", "full", fotmob_id=9806, fotmob_more_ids=(9807, 9808, 9809),
+        Competition("UNL", "UEFA Nations League", "Europe", "full", fotmob_id=9806, bsd_id=64, fotmob_more_ids=(9807, 9808, 9809),
                     national=True, picks=False, fotmob_seasons={2024: "2024/2025", 2026: "2026/2027"}),
         # --- Solo para la escala de fuerza ---
         Competition("SCO", "Premiership", "Scotland", "light", fd_code="SC0"),
@@ -82,14 +83,14 @@ COMPETITIONS: dict[str, Competition] = {
         Competition("ROU", "Superliga (Rumanía)", "Romania", "light", fd_extra="ROU"),
         Competition("FIN", "Veikkausliiga", "Finland", "light", fd_extra="FIN", calendar_year=True),
         Competition("IRL", "Premier Division", "Ireland", "light", fd_extra="IRL", calendar_year=True),
-        Competition("UEL", "Europa League", "Europe", "light", is_cup=True, fotmob_id=73, fotmob_stats=True),
-        Competition("UECL", "Conference League", "Europe", "light", is_cup=True, fotmob_id=10216, fotmob_stats=True),
+        Competition("UEL", "Europa League", "Europe", "light", is_cup=True, fotmob_id=73, bsd_id=8, fotmob_stats=True),
+        Competition("UECL", "Conference League", "Europe", "light", is_cup=True, fotmob_id=10216, bsd_id=83, fotmob_stats=True),
         # Historial de las selecciones (el Mundial de junio y julio de 2026 va con la temporada 2025-26)
-        Competition("WCQ", "Clasificatorios UEFA al Mundial", "Europe", "light", is_cup=True, fotmob_id=10195,
+        Competition("WCQ", "Clasificatorios UEFA al Mundial", "Europe", "light", is_cup=True, fotmob_id=10195, bsd_id=58,
                     fotmob_stats=True, national=True, fotmob_seasons={2025: "2025/2026"}),
-        Competition("WC", "Mundial", "World", "light", is_cup=True, fotmob_id=77, fotmob_stats=True, national=True,
+        Competition("WC", "Mundial", "World", "light", is_cup=True, fotmob_id=77, bsd_id=27, fotmob_stats=True, national=True,
                     neutral=True, fotmob_seasons={2025: "2026"}),
-        Competition("EURO", "Eurocopa", "Europe", "light", is_cup=True, fotmob_id=50, fotmob_stats=True,
+        Competition("EURO", "Eurocopa", "Europe", "light", is_cup=True, fotmob_id=50, bsd_id=66, fotmob_stats=True,
                     national=True, neutral=True, fotmob_seasons={2023: "2024"}),
     ]
 }

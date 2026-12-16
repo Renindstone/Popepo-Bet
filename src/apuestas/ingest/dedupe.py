@@ -139,7 +139,7 @@ def _same_day(gx: list[tuple], gy: list[tuple]) -> tuple[int, bool]:
 def _choose_keep(a: m.Team, b: m.Team, sources: dict, games: dict) -> tuple[m.Team, m.Team]:
     """Se conserva el registro de FotMob (nombres completos y más datos); si no, el que tiene más partidos."""
     def rank(t: m.Team) -> tuple:
-        return ("fotmob" in sources[t.id], len(games[t.id]), -t.id)
+        return (bool({"bsd", "fotmob"} & set(sources[t.id])), len(games[t.id]), -t.id)
 
     return (a, b) if rank(a) >= rank(b) else (b, a)
 
@@ -189,17 +189,17 @@ def merge_teams(s: Session, keep_id: int, drop_id: int) -> dict:
     return {"conservado": keep.name, "fusionado": drop_name, "partidos_duplicados": len(survivors)}
 
 
-_MATCH_FIELDS = ("fotmob_id", "understat_id", "espn_id", "referee_id", "home_goals", "away_goals",
+_MATCH_FIELDS = ("bsd_id", "fotmob_id", "understat_id", "espn_id", "referee_id", "home_goals", "away_goals",
                  "home_goals_ht", "away_goals_ht", "lineup_status", "details_fetched_at")
 
 
 def _merge_matches(s: Session, a: m.Match, b: m.Match, drop_team: int, keep_team: int) -> m.Match:
     """Junta dos registros del mismo partido. Sobrevive el de FotMob; los hijos del otro pasan a él."""
-    keep, gone = (a, b) if (a.fotmob_id or not b.fotmob_id) else (b, a)
+    keep, gone = (a, b) if (a.bsd_id or a.fotmob_id or not (b.bsd_id or b.fotmob_id)) else (b, a)
     copy = {f: getattr(gone, f) for f in _MATCH_FIELDS if getattr(keep, f, None) is None and getattr(gone, f, None) is not None}
     if gone.status == "finished":
         copy.setdefault("status", "finished")
-    for f in ("fotmob_id", "understat_id", "espn_id"):  # únicos: liberarlos antes de copiarlos
+    for f in ("bsd_id", "fotmob_id", "understat_id", "espn_id"):  # únicos: liberarlos antes de copiarlos
         setattr(gone, f, None)
     s.flush()
     for f, v in copy.items():

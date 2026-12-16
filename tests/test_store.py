@@ -28,15 +28,15 @@ def s():
 )
 def test_fdco_name_resolves_to_fotmob_team(s, fotmob, fdco, country):
     """Un rival de copa europea (FotMob) y su liga (football-data) son el mismo equipo."""
-    team = store.fotmob_team(s, 1, fotmob)
+    team = store.source_team(s, 1, fotmob)
     same = store.resolve_team(s, "fdco", f"{country}:{fdco}", fdco, country)
     assert same.id == team.id
     assert (same.name, same.country) == (fotmob, country)
 
 
 def test_similar_names_of_other_clubs_stay_apart(s):
-    store.fotmob_team(s, 1, "Lausanne")
-    store.fotmob_team(s, 2, "Universitatea Craiova")
+    store.source_team(s, 1, "Lausanne")
+    store.source_team(s, 2, "Universitatea Craiova")
     for name in ("Lausanne Ouchy", "U Craiova 1948"):
         store.resolve_team(s, "fdco", f"X:{name}", name, "X")
     assert s.scalar(select(func.count()).select_from(m.Team)) == 4
@@ -63,7 +63,7 @@ def _details(finished: bool = True) -> fotmob.FMDetails:
 
 def _cup_match(s, code: str) -> m.Match:
     comp = store.ensure_competitions(s)[code]
-    home, away = store.fotmob_team(s, 1, "Bologna"), store.fotmob_team(s, 2, "Freiburg")
+    home, away = store.source_team(s, 1, "Bologna"), store.source_team(s, 2, "Freiburg")
     match = m.Match(competition_id=comp.id, season_id=store.get_season(s, comp, 2025).id, fotmob_id=99,
                     kickoff_utc=datetime(2025, 10, 2, 16, 45, tzinfo=UTC), home_team_id=home.id, away_team_id=away.id)
     s.add(match)
@@ -74,7 +74,7 @@ def _cup_match(s, code: str) -> m.Match:
 def test_stats_only_details_keep_team_stats_without_lineups(s):
     """Europa League: resultado, árbitro y estadísticas de equipo; ni once (cambiaría el once típico) ni jugadores."""
     match = _cup_match(s, "UEL")
-    store.apply_fotmob_details(s, match, _details(), stats_only=True)
+    store.apply_details(s, match, _details(), stats_only=True)
     stats = {t.is_home: t for t in s.scalars(select(m.TeamMatchStats).where(m.TeamMatchStats.match_id == match.id))}
     assert (stats[True].corners, stats[False].corners, stats[False].shots) == (2, 8, 12)
     assert stats[True].xg == pytest.approx(0.79)
@@ -87,7 +87,7 @@ def test_stats_only_details_keep_team_stats_without_lineups(s):
 
 def test_full_details_store_lineups_and_players(s):
     match = _cup_match(s, "UCL")
-    store.apply_fotmob_details(s, match, _details())
+    store.apply_details(s, match, _details())
     assert match.lineup_status == "confirmed"
     assert s.scalar(select(func.count()).select_from(m.Lineup)) == 2
     assert s.scalar(select(func.count()).select_from(m.PlayerMatchStats)) == 2
@@ -109,12 +109,12 @@ def _upcoming_payload(lineup_type: str) -> dict:
 def test_last_starting_xi_is_stored_as_predicted_until_the_official_one(s):
     """FotMob da el último once titular (lastStarting11) días antes: es probable, no confirmado."""
     match = _cup_match(s, "UCL")
-    store.apply_fotmob_details(s, match, fotmob.parse_match_details(_upcoming_payload("lastStarting11")))
+    store.apply_details(s, match, fotmob.parse_match_details(_upcoming_payload("lastStarting11")))
     s.flush()
     assert match.lineup_status == "predicted"
     assert set(s.scalars(select(m.Lineup.status))) == {"predicted"}
 
-    store.apply_fotmob_details(s, match, fotmob.parse_match_details(_upcoming_payload("standard")))
+    store.apply_details(s, match, fotmob.parse_match_details(_upcoming_payload("standard")))
     s.flush()
     assert match.lineup_status == "confirmed"
     assert set(s.scalars(select(m.Lineup.status))) == {"confirmed"}
@@ -128,12 +128,12 @@ def test_players_without_fotmob_id_are_skipped(s):
     payload["content"]["playerStats"] = {"0": {"teamId": 1, "name": "Sin ficha"}, "100": {"teamId": 1, "name": "Titular 0"}}
     det = fotmob.parse_match_details(payload)
     assert len(det.players) == 11 and not det.unavailable and list(det.player_stats) == [100]
-    store.apply_fotmob_details(s, _cup_match(s, "UCL"), det)
+    store.apply_details(s, _cup_match(s, "UCL"), det)
     s.flush()
     assert s.scalar(select(func.count(m.Lineup.id))) == 11
 
 
 def test_europa_and_conference_bring_stats():
     assert [c.code for c in LIGHT if c.fotmob_stats and not c.national] == ["UEL", "UECL"]
-    # Los torneos de selecciones también, y además con alineaciones y jugadores (pipeline.sync_fotmob_details)
+    # Los torneos de selecciones también, y además con alineaciones y jugadores (pipeline.sync_details)
     assert [c.code for c in LIGHT if c.fotmob_stats and c.national] == ["WCQ", "WC", "EURO"]

@@ -1,6 +1,6 @@
 """Sincronización manual desde el panel (botón «Sincronizar» de Datos).
 
-Hace lo mismo que las tareas de las 05:30 y las 08:30 con las fuentes gratuitas (FotMob y football-data), liquida y reentrena el modelo. **No usa OddsPapi**: cada petición gasta cupo (250 al mes) y sus cuotas ya
+Hace lo mismo que las tareas de las 05:30 y las 08:30 con las fuentes gratuitas (BSD y football-data), liquida y reentrena el modelo. **No usa OddsPapi**: cada petición gasta cupo (250 al mes) y sus cuotas ya
 se bajan a las 08:30. Corre en segundo plano dentro de la API, una vez a la vez, con una pausa de `COOLDOWN` entre una
 y otra para no cargar a las fuentes, y no arranca si el worker está descargando.
 """
@@ -42,13 +42,13 @@ def steps() -> list[tuple[str, Callable[[], object]]]:
         store_team_ratings(bundle)
 
     return [
-        ("Calendario y resultados de FotMob", lambda: pipeline.sync_fotmob_leagues([cur])),
+        ("Calendario y resultados", lambda: pipeline.sync_leagues([cur])),
         ("Resultados y cuotas de cierre de football-data", lambda: pipeline.sync_football_data([cur])),
         ("Equipos duplicados", pipeline.merge_duplicate_teams),
-        ("Detalles de los partidos jugados", lambda: pipeline.sync_fotmob_details(days_ahead=1, backfill_limit=150)),
+        ("Detalles de los partidos jugados", lambda: pipeline.sync_details(days_ahead=1, backfill_limit=150)),
         ("Liquidación de apuestas", settle_all),
         ("Alineaciones, bajas y árbitros de los próximos partidos",
-         lambda: pipeline.sync_fotmob_details(days_ahead=4, backfill_limit=0, force_upcoming=True)),
+         lambda: pipeline.sync_details(days_ahead=4, backfill_limit=0, force_upcoming=True)),
         ("Cuotas de bet365 de football-data", pipeline.sync_upcoming_odds),
         ("Reentrenando el modelo", retrain),
     ]

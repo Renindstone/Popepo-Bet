@@ -70,7 +70,7 @@ def last_done(key: str) -> datetime | None:
 # ---------------------------------------------------------------------------------------------- internet
 
 # Para saber si hay internet solo se resuelve el nombre de estos hosts: no se hace ninguna petición a las fuentes
-NETWORK_PROBE_HOSTS = ("www.fotmob.com", "www.football-data.co.uk")
+NETWORK_PROBE_HOSTS = ("sports.bzzoiro.com", "www.football-data.co.uk")
 NETWORK_WAIT_S = 600.0  # una tarea diaria espera hasta 10 min a que haya internet
 NETWORK_POLL_S = 15.0
 CATCH_UP_RETRY_MIN = 15  # si aun así no lo hubo, se vuelve a probar a los 15 min
@@ -153,10 +153,10 @@ def job_results() -> None:
     from apuestas.services.picks import settle_all
 
     cur = season_start_year(datetime.now(UTC).date())
-    pipeline.sync_fotmob_leagues([cur])
+    pipeline.sync_leagues([cur])
     pipeline.sync_football_data([cur])
     pipeline.merge_duplicate_teams()
-    pipeline.sync_fotmob_details(days_ahead=1, backfill_limit=150)
+    pipeline.sync_details(days_ahead=1, backfill_limit=150)
     settled = settle_all()
     bundle = fit_all()
     save_bundle(bundle)
@@ -166,7 +166,7 @@ def job_results() -> None:
 
 @_safe("previa", key="preview", network=NETWORK_WAIT_S)
 def job_preview() -> None:
-    pipeline.sync_fotmob_details(days_ahead=4, backfill_limit=0, force_upcoming=True)
+    pipeline.sync_details(days_ahead=4, backfill_limit=0, force_upcoming=True)
     pipeline.sync_upcoming_odds()
     if get_settings().oddspapi_key:
         from apuestas.ingest import oddspapi
@@ -216,14 +216,14 @@ def job_lineups() -> None:
         soon = s.execute(select(m.Match.id, m.Match.kickoff_utc)
                          .join(m.Competition, m.Competition.id == m.Match.competition_id).where(
             m.Competition.code.in_([c.code for c in FULL]),
-            m.Match.status == "scheduled", m.Match.fotmob_id.is_not(None),
+            m.Match.status == "scheduled", pipeline.detail_id().is_not(None),
             m.Match.kickoff_utc >= now, m.Match.kickoff_utc <= now + horizon,
             (m.Match.lineup_status.is_(None)) | (m.Match.lineup_status != "confirmed"))).all()
     due = [mid for mid, ko in soon if lineup_due((ko - now).total_seconds() / 60)]
     if not due:
         return
     log.info("Buscando alineaciones confirmadas de %s partidos", len(due))
-    pipeline.sync_fotmob_details(match_ids=due, backfill_limit=0, force_upcoming=True, hours_ahead=2)
+    pipeline.sync_details(match_ids=due, backfill_limit=0, force_upcoming=True, hours_ahead=2)
     report = picks.generate()
     pod = report.get("pick_of_day")
     key = (pod["match_id"], pod["market"], pod["selection"], pod["line"]) if pod else None
@@ -307,7 +307,7 @@ def job_post_match() -> None:
     played = now - timedelta(hours=POST_MATCH_HOURS)
     with session_scope() as s:
         fresh = s.scalar(select(func.count()).select_from(m.Match).where(
-            m.Match.fotmob_id.is_not(None), m.Match.kickoff_utc <= played,
+            pipeline.detail_id().is_not(None), m.Match.kickoff_utc <= played,
             m.Match.kickoff_utc >= now - timedelta(hours=12),
             or_(m.Match.status != "finished", m.Match.details_fetched_at.is_(None),
                 m.Match.details_fetched_at < m.Match.kickoff_utc + timedelta(hours=2))))
@@ -318,7 +318,7 @@ def job_post_match() -> None:
     if not (fresh or open_bets or open_picks):
         return
     if fresh:
-        pipeline.sync_fotmob_details(hours_ahead=0, backfill_limit=fresh + 5)
+        pipeline.sync_details(hours_ahead=0, backfill_limit=fresh + 5)
     out = settle_all()
     if out["picks"] or out["bets"] or out["clv"]:
         log.info("Liquidación tras el partido: %s", out)
@@ -329,14 +329,24 @@ def job_odds() -> None:
     pipeline.sync_upcoming_odds()
 
 
-# La instalación baja solo los 1.500 partidos más recientes (arranque rápido); el resto, aquí, del más nuevo al más
-# viejo. 200 a 1,5 s son ~5 min por hora: unas 6.500 en 2-3 días. Sin nada pendiente, no hace ninguna petición
+# El historial se baja aquí, del más nuevo al más viejo. BSD deja 7.500 peticiones al día (se renuevan a las 00:00 UTC) y
+# un partido jugado son 3: 2.000 al día dejan 1.500 para lo de hoy (próximos partidos, alineaciones y resultados). Unos
+# 14.000 en 7 días con la PC encendida. Sin nada pendiente, no hace ninguna petición
 BACKFILL_PER_HOUR = 200
+BACKFILL_PER_DAY = 2000
+
+
+def backfill_limit(done_today: int) -> int:
+    return max(0, min(BACKFILL_PER_HOUR, BACKFILL_PER_DAY - done_today))
 
 
 @_safe("historial", network=0)
 def job_backfill() -> None:
-    pipeline.sync_fotmob_details(days_ahead=0, backfill_limit=BACKFILL_PER_HOUR)
+    day = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    with session_scope() as s:
+        done = s.scalar(select(func.count()).select_from(m.Match).where(m.Match.details_fetched_at >= day))
+    if limit := backfill_limit(done):
+        pipeline.sync_details(days_ahead=0, backfill_limit=limit)
 
 
 @_safe("almacenamiento", key="storage")

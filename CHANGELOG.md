@@ -6,8 +6,13 @@ Versions up to 0.8.0 were reconstructed on 16-11-2026 from the git history and `
 
 ## [Unreleased]
 
+## [0.11.0] - 16-12-2026
+
+### Added
+- **Bzzoiro Sports Data (BSD) as the source of line-ups, absences, players, fixtures and cups**, on top of football-data ([ADR 0011](docs/adr/0011-bsd-sobre-football-data.md)). It needs a free key in `.env` (`APUESTAS_BSD_KEY`); without it the project works with football-data only. If BSD fails, the nine leagues go on, and its old line-ups and absences stop counting. New column `match.bsd_id` (`alembic upgrade head`, which the installer runs).
+
 ### Changed
-- **football-data.co.uk is the only source of fixtures and results** (15-12-2026, owner's decision). FotMob put an anti-bot check in front of its API (403 `TURNSTILE_SILENT`) and it isn't bypassed (rule 2): it's switched off (`APUESTAS_FOTMOB_ENABLED`, false by default). Without it there are no line-ups, absences, players, crests, European cups or Nations League. The model barely changes (1X2 log-loss 0.9673, bet365 0.9644; `docs/modelos.md`, section 7).
+- **FotMob is off** (owner's decision): it put an anti-bot check in front of its API (403 `TURNSTILE_SILENT`), which isn't bypassed (rule 2), and refused permission. football-data.co.uk is now the base and creates the matches of the nine leagues itself. The model barely changes (1X2 log-loss 0.9670, bet365 0.9643; `docs/modelos.md`, section 7).
 - **The bet of the day asks for a confidence of 0.50 instead of 0.60** (owner's decision): without line-ups no bet reached 0.60. It doesn't improve the result (`docs/modelos.md`, section 6).
 
 ### Fixed

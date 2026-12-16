@@ -22,7 +22,7 @@ function minutesToKickoff(kickoffLocal: string): number {
   return (Date.parse(`${d}T${t}:00-05:00`) - Date.now()) / 60000;
 }
 
-/** Alineaciones como en FotMob: probables hasta que se confirman, en el campo y con suplentes y bajas. */
+/** Alineaciones: probables hasta que se confirman, en el campo y con suplentes y bajas. */
 export function Alineaciones({ matchId }: { matchId: number }) {
   // Cerca del partido y sin confirmar, se vuelve a pedir cada 5 minutos para que aparezca la confirmada
   const { data, error, mutate } = useApi<MatchLineups>(`/matches/${matchId}/lineups`, {
@@ -40,8 +40,8 @@ export function Alineaciones({ matchId }: { matchId: number }) {
           : confirmed
             ? tr(`Confirmadas. Actualizado ${data.updated_local?.slice(11) ?? ""}.`, `Confirmed. Updated ${data.updated_local?.slice(11) ?? ""}.`)
             : tr(
-                "Probables, según FotMob. La confirmada se busca 70, 50, 35, 20 y 10 minutos antes del inicio (suele salir una hora antes).",
-                "Probable, according to FotMob. The confirmed one is checked 70, 50, 35, 20 and 10 minutes before kick-off (it usually comes out an hour before).",
+                "Probables, según la IA de BSD. La confirmada se busca 70, 50, 35, 20 y 10 minutos antes del inicio (suele salir una hora antes).",
+                "Probable, according to BSD's AI. The confirmed one is checked 70, 50, 35, 20 and 10 minutes before kick-off (it usually comes out an hour before).",
               )
       }
       actions={
@@ -100,7 +100,7 @@ function TeamHeader({ t }: { t: LineupTeam }) {
 }
 
 /**
- * Campo con los dos equipos. FotMob da la posición de cada titular en vista vertical (0-1, desde su portería).
+ * Campo con los dos equipos. Cada titular lleva su sitio en vista vertical (0-1, desde su portería), según la formación.
  * Horizontal: el local ataca hacia la derecha y el visitante hacia la izquierda; vertical: el local arriba.
  */
 function Pitch({ teams, orientation }: { teams: LineupTeam[]; orientation: "horizontal" | "vertical" }) {

@@ -720,6 +720,8 @@ Players out of sample (as in Portugal and Belgium): cut-off 15-01-2026, 4,497 pl
 
 OddsPapi: with eight competitions it was already 2 requests per bookmaker almost every day and the API allows 5 tournaments per request, so the ninth adds 0 to 10 a month (70-112 with the 2025-26 calendar). The owner approved it on 30-10-2026.
 
+**With BSD's fixtures and cups** (16-12-2026; the details of the played matches were still downloading). Same `apuestas backtest`, now also training with the Champions League and the other cups: 0.9670 (bet365 0.9643, Pinnacle 0.9640, blend 0.9636), against 0.9673 with football-data only: the same, and **still behind the bookmakers**. To repeat, with `--lineups`, when the history is complete.
+
 **Without FotMob, football-data only** (15-12-2026). `apuestas backtest`, 2024-08 → 2026-06, nine leagues, 5,968 matches, on the new database (no FotMob xG, line-ups or players). The model gives 0.9673 (bet365 0.9644, Pinnacle 0.9641, 25/75 blend 0.9638): **still behind the bookmakers**, as before. Model 1X2 log-loss by league against the last measurement with FotMob (11-11-2026):
 
 | | EPL | BUN | LAL | SA | L1 | POR | BEL | TUR |

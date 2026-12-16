@@ -70,8 +70,13 @@ class FMMatch:
     status: str
     home_goals: int | None
     away_goals: int | None
+    home_goals_ht: int | None = None
+    away_goals_ht: int | None = None
+    referee: str | None = None
+    referee_country: str | None = None
 
 
+# Estas clases las llena también `ingest/bsd.py`: ahí `fotmob_id` es el id de BSD
 @dataclass
 class FMPlayer:
     fotmob_id: int

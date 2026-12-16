@@ -131,7 +131,7 @@ The installer does everything else:
 - creates the tables and installs the dashboard's dependencies;
 - the first time, downloads 3 seasons of history plus the current one from football-data and FotMob, and trains the models.
 
-**Since 15-12-2026, without FotMob, it takes a few minutes**: only football-data is downloaded. With FotMob switched on, this is how it worked:
+**Since 16-12-2026**: without a key only football-data is downloaded, in a few minutes. For line-ups, players and cups, create a free key at https://sports.bzzoiro.com/register/ and put it in `.env` (`APUESTAS_BSD_KEY=`) before running the installer: it then takes about 2 hours and the rest of the history arrives in about 7 days. With FotMob it worked like this:
 
 **The first time it takes about 1 hour**, because the downloads are slow on purpose so as not to overload the sources. It downloads the results and closing odds of the whole history, but FotMob's details (xG, stats, line-ups, players) only for the 1,500 most recent matches, enough for the current season; the worker downloads the rest in the background (200 an hour, about 2-3 days with the PC on), and the model improves with each daily retraining. Until then the predictions are somewhat worse. If it gets interrupted, run `scripts/instalar.sh` again: what was already downloaded is cached and it carries on where it was. When it finishes it tells you the command for step 3.
 

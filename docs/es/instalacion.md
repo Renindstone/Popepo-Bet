@@ -129,7 +129,7 @@ El instalador hace todo lo demás:
 - crea las tablas e instala las dependencias del panel;
 - la primera vez, descarga 3 temporadas de historial más la actual de football-data y FotMob, y entrena los modelos.
 
-**Desde el 15-12-2026, sin FotMob, tarda unos minutos**: solo se descarga football-data. Con FotMob encendida, funcionaba así:
+**Desde el 16-12-2026**: sin clave solo se descarga football-data, en unos minutos. Para tener alineaciones, jugadores y copas, crea una clave gratuita en https://sports.bzzoiro.com/register/ y ponla en `.env` (`APUESTAS_BSD_KEY=`) antes de ejecutar el instalador: tarda entonces unas 2 horas y el resto del historial llega en unos 7 días. Con FotMob funcionaba así:
 
 **La primera vez tarda alrededor de 1 hora**, porque las descargas van despacio a propósito para no saturar las fuentes. Baja los resultados y las cuotas de cierre de todo el historial, pero el detalle de FotMob (xG, estadísticas, alineaciones, jugadores) solo de los 1.500 partidos más recientes, lo justo para la temporada actual; el resto lo baja el worker en segundo plano (200 por hora, unos 2-3 días con la PC encendida), y el modelo mejora con cada reentrenamiento diario. Hasta entonces las predicciones son algo peores. Si se corta, vuelve a ejecutar `scripts/instalar.sh`: lo ya descargado está en caché y sigue donde iba. Al terminar te dice el comando del paso 3.
 

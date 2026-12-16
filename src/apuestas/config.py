@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     # FotMob puso una comprobación anti-bots en su API (15-12-2026) y no se esquiva (regla 2): apagada, no se le pide
     # nada y el calendario y los resultados salen de football-data
     fotmob_enabled: bool = False
+    # Bzzoiro Sports Data (gratis, 7.500 peticiones al día): alineaciones, bajas, jugadores y calendario. Vacía = no se usa
+    bsd_key: str = ""
 
     # Fuentes opcionales
     oddspapi_key: str = ""
