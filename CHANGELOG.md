@@ -6,6 +6,9 @@ Versions up to 0.8.0 were reconstructed on 16-11-2026 from the git history and `
 
 ## [Unreleased]
 
+### Fixed
+- The 05:30 results task and the hourly history task could download the same played matches at once, and one of them failed. Now only one downloads history at a time.
+
 ## [0.11.0] - 16-12-2026
 
 ### Added

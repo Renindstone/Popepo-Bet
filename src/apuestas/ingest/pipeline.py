@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import traceback
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
@@ -18,6 +19,7 @@ from apuestas.ingest.http import SourceBlocked, SourceUnavailable
 
 log = logging.getLogger(__name__)
 
+_history_lock = threading.Lock()  # dos tareas a la vez guardarían el mismo partido jugado
 BACKFILL_PROGRESS_EVERY = 100  # cada cuántos partidos del historial se avisa del avance
 
 
@@ -176,15 +178,20 @@ def sync_details(
         for mid in upcoming:
             fetch(mid, 0 if force_upcoming else 600)
             done += 1
-        for i, mid in enumerate(pending, 1):
-            try:
-                fetch(mid, None)  # partido terminado: se cachea para siempre
-                done += 1
-            except FileNotFoundError:
-                log.info("Sin detalles en %s para el partido %s", source, mid)
-            if i % BACKFILL_PROGRESS_EVERY == 0:
-                # La primera instalación pasa horas aquí: que se vea que avanza
-                log.info("Detalles de %s: %d de %d partidos jugados", source, i, len(pending))
+        if not pending or not _history_lock.acquire(blocking=False):
+            return done
+        try:
+            for i, mid in enumerate(pending, 1):
+                try:
+                    fetch(mid, None)  # partido terminado: se cachea para siempre
+                    done += 1
+                except FileNotFoundError:
+                    log.info("Sin detalles en %s para el partido %s", source, mid)
+                if i % BACKFILL_PROGRESS_EVERY == 0:
+                    # La primera instalación pasa horas aquí: que se vea que avanza
+                    log.info("Detalles de %s: %d de %d partidos jugados", source, i, len(pending))
+        finally:
+            _history_lock.release()
         return done
 
     return _run(source, f"details up={len(upcoming)} backfill={len(pending)}", task)

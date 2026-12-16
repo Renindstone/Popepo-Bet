@@ -289,3 +289,13 @@ def test_a_match_played_two_months_later_is_the_same_where_each_pair_meets_once(
     _fd_match(s, kickoff=PAST - timedelta(days=60), hg=1, ag=0)  # football-data lo repite cada día
     (match,) = s.scalars(select(m.Match))
     assert (match.id, match.bsd_id, match.kickoff_utc) == (old.id, 1, PAST)
+
+
+def test_two_tasks_do_not_download_the_history_at_once(s, api):
+    """La de las 05:30 y la de cada hora pueden coincidir: la segunda solo mira los próximos partidos."""
+    _sync(api, _event(kickoff=PAST, status="finished", home_score=2, away_score=1))
+    api.asked.clear()
+    with pipeline._history_lock:
+        assert pipeline.sync_details() == 0
+    assert api.asked == []
+    assert pipeline.sync_details() == 1
