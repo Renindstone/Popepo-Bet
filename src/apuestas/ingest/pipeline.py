@@ -180,6 +180,7 @@ def sync_details(
             done += 1
         if not pending or not _history_lock.acquire(blocking=False):
             return done
+        failed: dict[int, str] = {}
         try:
             for i, mid in enumerate(pending, 1):
                 try:
@@ -187,11 +188,18 @@ def sync_details(
                     done += 1
                 except FileNotFoundError:
                     log.info("Sin detalles en %s para el partido %s", source, mid)
+                except (SourceBlocked, SourceUnavailable):
+                    raise
+                except Exception as exc:  # noqa: BLE001 - si frenara a los demás, el historial no pasaría nunca de él
+                    log.exception("Detalle del partido %s", mid)
+                    failed[mid] = str(exc)[:300]
                 if i % BACKFILL_PROGRESS_EVERY == 0:
                     # La primera instalación pasa horas aquí: que se vea que avanza
                     log.info("Detalles de %s: %d de %d partidos jugados", source, i, len(pending))
         finally:
             _history_lock.release()
+        if failed:
+            raise RuntimeError(f"{len(failed)} de {len(pending)} partidos fallaron (los demás se guardaron): {failed}")
         return done
 
     return _run(source, f"details up={len(upcoming)} backfill={len(pending)}", task)

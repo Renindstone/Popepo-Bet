@@ -299,3 +299,37 @@ def test_two_tasks_do_not_download_the_history_at_once(s, api):
         assert pipeline.sync_details() == 0
     assert api.asked == []
     assert pipeline.sync_details() == 1
+
+
+def test_players_without_id_are_left_out_instead_of_merged(s, api):
+    """BSD manda suplentes sin identificador (17-12-2026): no se sabe quiénes son, y no son todos la misma persona."""
+    _sync(api, _event(kickoff=PAST, status="finished", home_score=2, away_score=1))
+    data, nobody = _lineups("confirmed"), {"id": None, "position": "M", "jersey_number": 70}
+    for side, name in (("home", "R. Lima"), ("away", "R. Dias")):
+        data["lineups"][side]["substitutes"].append(nobody | {"name": name})
+        data["unavailable_players"][side].append(nobody | {"name": name, "status": "injured"})
+    stats = _player_stats()
+    stats["player_stats"].append(stats["player_stats"][0] | {"player_id": None})
+    api |= {"/events/1/lineups/": data, "/events/1/stats/": _stats(), "/events/1/player-stats/": stats}
+    assert pipeline.sync_details() == 1
+    assert len(s.scalars(select(m.Lineup)).all()) == 24 and len(s.scalars(select(m.PlayerMatchStats)).all()) == 1
+    assert s.scalar(select(m.EntityAlias.id).where(m.EntityAlias.source_key == "None")) is None
+    api["/events/1/"] = _event()
+    det = bsd.match_details(1)
+    assert None not in [u.fotmob_id for u in det.unavailable] and None not in det.player_stats
+
+
+def test_a_match_that_fails_does_not_stop_the_history(s, api):
+    """Los atrasados van del más reciente al más antiguo: si uno fallara siempre, los de detrás no bajarían nunca."""
+    done = {"status": "finished", "home_score": 2, "away_score": 1}
+    _sync(api, _event(1, kickoff=PAST, **done), _event(2, kickoff=PAST - timedelta(days=7), home=(30, "Arsenal"), away=(40, "Everton"), **done))
+    api |= {"/events/1/lineups/": RuntimeError("datos raros"), "/events/2/lineups/": _lineups("confirmed")}
+    pipeline.sync_details()
+    assert s.scalar(select(m.Match.details_fetched_at).where(m.Match.bsd_id == 2)) is not None
+    run = s.scalars(select(m.IngestionRun).order_by(m.IngestionRun.id.desc())).first()
+    assert run.status == "error" and "1 de 2" in run.error and "datos raros" in run.error
+    # Si la fuente bloquea o se cae sí se para: insistir con los demás solo gastaría cupo
+    api["/events/1/lineups/"] = SourceBlocked("403")
+    api.asked.clear()
+    pipeline.sync_details()
+    assert "/events/1/lineups/" in api.asked and "403" in s.scalars(select(m.IngestionRun).order_by(m.IngestionRun.id.desc())).first().error

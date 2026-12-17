@@ -8,6 +8,7 @@ Versions up to 0.8.0 were reconstructed on 16-11-2026 from the git history and `
 
 ### Fixed
 - The 05:30 results task and the hourly history task could download the same played matches at once, and one of them failed. Now only one downloads history at a time.
+- The BSD history got stuck on a match with two substitutes without an id: they were all taken for the same player and the database refused the repeated one. Players without an id are now left out, and a match that fails is recorded and no longer stops the ones behind it.
 
 ## [0.11.0] - 16-12-2026
 

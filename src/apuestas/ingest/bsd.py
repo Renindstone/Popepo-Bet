@@ -146,6 +146,7 @@ def match_details(match_id: int, known: FMMatch | None = None, ttl: float | None
     if done and data.get("lineup_status") == "predicted":  # la caché guardó la de antes del partido
         data = _get(f"/events/{match_id}/lineups/", 0)
     rows = _get(f"/events/{match_id}/player-stats/", ttl).get("player_stats") or [] if done else []
+    rows = [r for r in rows if r["player_id"] is not None]
     values = {r["player_id"]: r.get("market_value_eur") for r in rows}
     people: dict[int, str] = {}
     for side, tid in sides.items():
@@ -158,6 +159,8 @@ def match_details(match_id: int, known: FMMatch | None = None, ttl: float | None
         positions = [POSITION.get(p.get("position")) for p in starters]
         places = _places(positions, team.get("formation"))
         for i, p in enumerate([*starters, *(team.get("substitutes") or [])]):
+            if p["id"] is None:  # algunos suplentes vienen sin identificar: no se sabe quiénes son
+                continue
             people[p["id"]] = p["name"].strip()
             x, y = places[i] if i < len(starters) else (None, None)
             det.players.append(FMPlayer(
@@ -166,6 +169,8 @@ def match_details(match_id: int, known: FMMatch | None = None, ttl: float | None
                 x=x, y=y))
     for side, tid in sides.items():
         for p in (data.get("unavailable_players") or {}).get(side) or []:
+            if p["id"] is None:
+                continue
             det.unavailable.append(FMUnavailable(
                 fotmob_id=p["id"], name=p["name"].strip(), team_fotmob_id=tid, kind=KIND.get(p.get("status"), "other"),
                 reason=(p.get("reason") or "").replace("_", " ")[:160] or None, expected_return=None, market_value=None,
