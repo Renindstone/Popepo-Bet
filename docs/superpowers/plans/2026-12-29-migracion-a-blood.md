@@ -3,7 +3,22 @@
 Pedido del dueño (29-12-2026): pasar todo el código a [Blood](https://github.com/anomalyco/blood) y seguir hasta que la
 app sea estable, sin errores ni problemas de compatibilidad.
 
-**Estado:** en marcha en la rama `blood`. `main` y los servicios siguen con Python.
+**Estado:** en pausa en la rama `blood`, a la espera de que el dueño decida con las medidas de abajo. Hecho: la etapa 0 y,
+de la etapa 1, distribuciones, goles implícitos y fuerza de los equipos. `main` y los servicios siguen con Python.
+
+## Qué se ganaría en velocidad (medido el 29-12-2026 en la PC del dueño)
+
+| Qué | Python hoy |
+|---|---|
+| `/picks` (la ruta más lenta de las medidas) | 0,30 s |
+| Análisis de un partido, cuotas, semana y estado | 0,02-0,07 s |
+| Partidos, alineaciones, radar, rendimiento y contadores | 0,001-0,011 s |
+| Ajuste de goles y córners con datos reales | 0,24-0,27 s (Blood: 0,36 s con lectura y escritura de archivos y 800 casos más) |
+
+Las descargas van despacio a propósito, para respetar a las fuentes: otro lenguaje no las acelera.
+
+Hallazgo aparte: SciPy para antes del mínimo exacto en el ajuste de goles (hasta 0,013 de diferencia en la fuerza de un
+equipo). Afinarlo en Python tarda unas décimas más; antes de cambiarlo hay que pasar el backtest (regla 5).
 
 ## Reglas de la migración
 
@@ -27,7 +42,7 @@ app sea estable, sin errores ni problemas de compatibilidad.
 | # | Pieza | Python que sustituye | Cómo se comprueba |
 |---|---|---|---|
 | 0 | Conexión a PostgreSQL y servidor HTTP | `db/session.py` | Hecho: lee la copia real y responde |
-| 1 | Cálculo | `models/distributions.py`, `market.py`, `ratings.py`, `surprise.py`, `betting/` | Mismos números que Python |
+| 1 | Cálculo (a medias) | `models/distributions.py`, `market.py`, `ratings.py`, `surprise.py`, `betting/` | Mismos números que Python |
 | 2 | Entrenamiento | `models/fitting.py` | Mismo paquete de modelos con los mismos datos |
 | 3 | Análisis de partidos | `services/match_model.py`, `analysis.py`, `features/`, `core/` | JSON de `/matches/{id}/analysis` |
 | 4 | Apuesta del día y seguimiento | `services/picks.py`, `predictions.py`, `tracker.py`, `weekly.py`, `radar.py`… | JSON de cada ruta |
