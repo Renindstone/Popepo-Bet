@@ -271,7 +271,10 @@ def _registro(datos: Path) -> None:
 
 
 def _avisar(texto: str) -> None:
-    print(texto, flush=True)
+    try:
+        print(texto, flush=True)
+    except OSError:  # la ventana ya no está; la entrada, también cerrada, termina el proceso
+        log.warning("Nadie escucha: %s", texto)
 
 
 def _servir(datos: Path, panel_dir: Path, puerto: int) -> tuple[object, int]:

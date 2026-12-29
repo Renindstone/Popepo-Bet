@@ -250,6 +250,22 @@ def test_abrir_y_salir_sin_dejar_procesos(tmp_path, final):
 
 
 @con_postgres
+def test_si_la_ventana_muere_mientras_abre_no_queda_nada(tmp_path):
+    datos = tmp_path / "datos"
+    env = os.environ | {"PYTHONPATH": str(PROJECT_DIR / "src"), "HTTPS_PROXY": "http://127.0.0.1:9",
+                        "HTTP_PROXY": "http://127.0.0.1:9", "NO_PROXY": "127.0.0.1"}
+    p = subprocess.Popen([sys.executable, "-m", "apuestas.cli", "escritorio", "--datos", datos, "--panel", tmp_path,
+                          "--puerto", str(puerto_libre(8110))], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
+    p.stdout.close()
+    p.stdin.close()
+    try:
+        assert p.wait(40) == 0
+        assert subprocess.run(["pg_ctl", "-D", datos / "pgdata", "status"], capture_output=True).returncode == 3
+    finally:
+        subprocess.run(["pg_ctl", "-D", datos / "pgdata", "-m", "immediate", "stop"], capture_output=True)
+
+
+@con_postgres
 def test_usuario_nuevo_con_la_ia_apagada_y_el_que_ya_estaba_como_la_tenia(cluster, datos):
     arranque.actualizar_base(cluster, datos)
     arranque.crear_usuario()
