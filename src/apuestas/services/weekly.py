@@ -25,7 +25,7 @@ from apuestas.db import models as m
 from apuestas.db.session import session_scope
 from apuestas.models import fitting
 from apuestas.models import surprise as sp
-from apuestas.services import predictions
+from apuestas.services import plain, predictions
 
 MIN_MINUTES = 30  # menos minutos: un solo remate en un rato suelto pesaría como el partido entero de otro
 CONCEDED_MIN_MINUTES = 60
@@ -145,7 +145,7 @@ def _item(key: str, actual, expected: dict, score: float) -> dict:
     return {"item": key, "label": LABELS[key], "actual": actual, "expected": round(float(expected["mean"]), 2),
             "line": expected.get("line"), "p_over": None if expected.get("p_over") is None else round(expected["p_over"], 3),
             "source": expected["source"], "book": expected.get("book"), "kind": expected.get("kind"),
-            "score": round(float(score), 3)}
+            "score": round(float(score), 3), "level": plain.level(score)}
 
 
 def team_items(mt: m.Match, side: str, pk, payload: dict | None, stats: m.TeamMatchStats | None,
@@ -163,7 +163,8 @@ def team_items(mt: m.Match, side: str, pk, payload: dict | None, stats: m.TeamMa
         items.append({"item": "result", "label": LABELS["result"], "actual": f"{gf}-{ga}",
                       "expected": round(exp_pts, 2), "line": None, "p_over": round(p_win, 3),
                       "source": vara.get("source", "casa"), "book": vara["book"], "kind": vara["kind"],
-                      "score": round(sp.result_score(pts, p_win, vara["draw"]), 3)})
+                      "score": round(sp.result_score(pts, p_win, vara["draw"]), 3),
+                      "level": plain.result_level(gf, ga, p_win)})
     goals = team_expectation(pk, payload, side, "goals", 0.0)
     if goals:
         items.append(_item("goals", gf, goals, sp.mid_pit(sp.count_dist(goals["mean"]), gf)))
@@ -295,15 +296,17 @@ def score_range(s: Session, start: datetime, end: datetime) -> dict:
             pl["matches"].append({"match_id": mt.id, "label": label, "kickoff_local": kickoff_local,
                                   "minutes": row.minutes, "score": round(score, 3), "items": items})
 
-    def finish(rows: dict[int, dict]) -> list[dict]:
+    def finish(rows: dict[int, dict], key: str, describe) -> list[dict]:
         out = []
         for r in rows.values():
+            r[key] = describe(r["matches"])
             r["mean"] = r["score"] / r["n_matches"]
             r["score"], r["mean"] = round(r["score"], 3), round(r["mean"], 3)
             out.append(r)
         return sorted(out, key=_rank_key)
 
-    return {"teams": finish(teams), "players": finish(players), "coverage": cov}
+    return {"teams": finish(teams, "trend", plain.points_trend),
+            "players": finish(players, "summary", plain.player_summary), "coverage": cov}
 
 
 def recap(s: Session, monday: date, now: datetime | None = None, detail: bool = True, weeks: int = 1) -> dict:

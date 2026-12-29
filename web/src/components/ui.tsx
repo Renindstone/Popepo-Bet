@@ -132,6 +132,40 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="max-w-[68ch] py-2 text-grafito">{children}</div>;
 }
 
+/** Los números detrás de una frase: cerrado al entrar. `of` dice de quién son a los lectores de pantalla */
+export function Avanzadas({
+  children,
+  of,
+  label,
+  className = "",
+}: {
+  children: ReactNode;
+  of?: string;
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <details className={`group/avanzadas open:basis-full ${className}`}>
+      <summary className="inline-flex min-h-10 cursor-pointer list-none items-center text-nota font-bold text-boli underline underline-offset-4 [&::-webkit-details-marker]:hidden">
+        <span className="group-open/avanzadas:hidden">{label ?? tr("Mostrar más estadísticas avanzadas", "Show more advanced stats")}</span>
+        <span className="hidden group-open/avanzadas:inline">{label ? tr("Ocultar", "Hide") : tr("Ocultar estadísticas avanzadas", "Hide advanced stats")}</span>
+        {of && <span className="sr-only">{`: ${of}`}</span>}
+      </summary>
+      <div className="pt-1 pb-3">{children}</div>
+    </details>
+  );
+}
+
+/** Frase principal de un rendimiento, con su matiz debajo */
+export function Frase({ children, note, tone }: { children: ReactNode; note?: ReactNode; tone?: "rojo" }) {
+  return (
+    <div className="max-w-[60ch]">
+      <p className={`semi text-xl leading-snug font-bold ${tone === "rojo" ? "text-rojo" : ""}`}>{children}</p>
+      {note && <p className="mt-1 text-interfaz text-grafito">{note}</p>}
+    </div>
+  );
+}
+
 type Tone = "neutral" | "boli" | "rojo" | "tarjeta" | "confirmada";
 
 const TONES: Record<Tone, string> = {

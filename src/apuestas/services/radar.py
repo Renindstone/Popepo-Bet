@@ -18,12 +18,11 @@ from apuestas.config import get_settings
 from apuestas.db import models as m
 from apuestas.db.session import session_scope
 from apuestas.services import weekly
+from apuestas.services.plain import FLOP_MIN, UPSET_MAX
 
 log = logging.getLogger(__name__)
 
 WINDOW_DAYS = 28
-UPSET_MAX = 0.25  # batacazo: gana con esta probabilidad o menos
-FLOP_MIN = 0.60  # pinchazo: pierde con esta probabilidad o más
 TEAM_SUM = 1.0
 PLAYER_SUM = 1.5
 PLAYER_MIN_MINUTES = 90
@@ -95,7 +94,7 @@ def _reason(team: dict, kind: str) -> dict:
         res = _result(mt)
         p, kind_word = (res[2] if res else None), "suma"
     return {"type": kind_word, "match_id": mt["match_id"], "label": mt["label"], "date": mt["kickoff_local"][:10],
-            "p_win": p}
+            "p_win": p, "source": next((i["source"] for i in mt["items"] if i["item"] == "result"), None)}
 
 
 def build(s: Session, as_of: datetime) -> dict:
@@ -133,14 +132,14 @@ def build(s: Session, as_of: datetime) -> dict:
     def team_row(t: dict) -> dict:
         figs = sorted(figures.get(t["team_id"], []), key=lambda f: -f["score"])[:MAX_FIGURES] if t["kind"] == "racha" else []
         return {"team_id": t["team_id"], "name": t["name"], "competition": t["competition"], "kind": t["kind"],
-                "score": t["score"], "n_matches": t["n_matches"], "reason": _reason(t, t["kind"]), "figures": figs,
+                "score": t["score"], "trend": t["trend"], "n_matches": t["n_matches"], "reason": _reason(t, t["kind"]), "figures": figs,
                 "matches": [{k: x[k] for k in ("match_id", "label", "kickoff_local", "score")} for x in t["matches"]],
                 "next_matches": nxt.get(t["team_id"], [])}
 
     def player_row(p: dict) -> dict:
         best = max(p["matches"], key=lambda x: x["score"])
         return {"player_id": p["player_id"], "name": p["name"], "team_id": p["team_id"], "team": p["team"],
-                "score": p["score"], "minutes": p["minutes"], "n_matches": p["n_matches"],
+                "score": p["score"], "summary": p["summary"], "minutes": p["minutes"], "n_matches": p["n_matches"],
                 "best": {"match_id": best["match_id"], "label": best["label"], "items": best["items"]},
                 "next_matches": nxt.get(p["team_id"], [])}
 

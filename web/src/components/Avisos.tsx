@@ -1,15 +1,7 @@
-import { AlertTag, reasonText } from "@/components/semana/Radar";
-import { signedNum } from "@/lib/format";
+import { AlertTag, RadarNumbers } from "@/components/semana/Radar";
+import { alertLabel, pointsText, radarHeadline, reasonText } from "@/lib/frases";
 import { tr } from "@/lib/i18n";
 import type { Alert } from "@/lib/types";
-
-function headline(a: Alert): string {
-  if (a.reason.type === "batacazo") return tr(`${a.name} viene de un batacazo`, `${a.name} is coming off a big upset`);
-  if (a.reason.type === "pinchazo") return tr(`${a.name} viene de un pinchazo`, `${a.name} is coming off a slip-up`);
-  return a.kind === "racha"
-    ? tr(`${a.name} viene rindiendo por encima de lo esperado`, `${a.name} has been doing better than expected`)
-    : tr(`${a.name} viene rindiendo por debajo de lo esperado`, `${a.name} has been doing worse than expected`);
-}
 
 function figuresText(a: Alert): string | null {
   if (!a.figures.length) return null;
@@ -22,7 +14,7 @@ function figuresText(a: Alert): string | null {
           : f.lineup === "sin_once"
             ? tr("once aún sin publicar", "XI not out yet")
             : tr("fuera del once", "not in the XI");
-    return `${f.name} (${signedNum(f.score, 1)}), ${where}`;
+    return `${f.name}, ${where}`;
   });
   return tr(`Sus figuras: ${parts.join("; ")}.`, `Key players: ${parts.join("; ")}.`);
 }
@@ -30,16 +22,20 @@ function figuresText(a: Alert): string | null {
 /** Aviso del radar de un equipo del partido: qué pasó, con cuánto lo daba la casa y si sus figuras juegan */
 export function AlertBox({ alert }: { alert: Alert }) {
   const figures = figuresText(alert);
+  const points = pointsText(alert.trend);
+  const headline = radarHeadline(alert);
   return (
     <div
       className={`max-w-[72ch] border-t-[3px] px-3 py-2.5 text-interfaz ${
         alert.kind === "baja" ? "border-rojo bg-rojo-suave" : "border-tinta bg-tarjeta-suave"
       }`}
     >
-      <h4 className="semi text-base leading-snug font-bold">{headline(alert)}</h4>
-      <p className="mt-0.5">{reasonText(alert)}</p>
+      <h4 className="semi text-base leading-snug font-bold">{`${alert.name}: ${headline.charAt(0).toLowerCase()}${headline.slice(1)}`}</h4>
+      {points && <p className="mt-0.5">{points}</p>}
+      <p className="mt-0.5">{reasonText(alert.reason)}</p>
       {figures && <p className="mt-0.5">{figures}</p>}
       <p className="mt-1 text-nota text-grafito">{alert.caveat}</p>
+      <RadarNumbers row={alert} />
     </div>
   );
 }
@@ -53,8 +49,8 @@ export function AlertTags({ alerts, open, onToggle }: { alerts?: Alert[]; open: 
       onClick={onToggle}
       aria-expanded={open}
       aria-label={tr(
-        `${open ? "Ocultar" : "Ver"} el aviso: ${alerts.map((a) => `${a.name} en ${a.kind}`).join(", ")}`,
-        `${open ? "Hide" : "Show"} the alert: ${alerts.map((a) => `${a.name} ${a.kind === "racha" ? "on a run" : "in a slump"}`).join(", ")}`,
+        `${open ? "Ocultar" : "Ver"} el aviso: ${alerts.map(alertLabel).join(", ")}`,
+        `${open ? "Hide" : "Show"} the alert: ${alerts.map(alertLabel).join(", ")}`,
       )}
       className="mt-1 flex min-h-6 flex-wrap items-center gap-1 text-left"
     >

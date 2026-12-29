@@ -994,6 +994,27 @@ No cambia el modelo ni las apuestas (no hace falta backtest): resume cada semana
   radar marcaba a alguno de los equipos cuando se generó la apuesta. Ejemplo real: Sassuolo +1 (3 vías) del 27-10
   perdió 2-6; Lazio estaba en racha tras ganar 0-3 en Turín con un 17 % y su figura Kenneth Taylor jugó.
 
+### Del número a la frase (`services/plain.py`, desde el 29-12-2026)
+
+El panel lo dice primero con palabras y deja las cifras detrás de «Mostrar más estadísticas avanzadas». Qué se puede
+afirmar se decide en Python, con pruebas; `web/src/lib/frases.ts` solo lo redacta, en los dos idiomas.
+
+- **El porcentaje de un equipo**: los puntos que sacó frente a los que esperaba la casa (`3 × P(ganar) + P(empatar)`,
+  sin margen; los del modelo si no hay cuota), en los partidos del periodo, redondeado de 5 en 5. No sale de la
+  puntuación de sorpresa, que mezcla resultado, goles y córners y no es un porcentaje. Ejemplo: Aston Villa, 13 puntos
+  con 8,3 esperados en 5 partidos, «un 55 % mejor de lo esperado».
+- **Cuándo no hay porcentaje**: con menos de 3 partidos (ni «racha»: solo se cuenta ese partido); con una diferencia
+  de menos de 2 puntos, lo que cambia una sola victoria que acaba en empate («algo mejor»); y por encima del doble
+  («más del doble»), porque con pocos puntos esperados se dispara (Monza saldría «277 % mejor» con 3 partidos).
+- **El radar y la frase pueden no coincidir**: el radar sigue ordenando por la puntuación de sorpresa. Si un equipo
+  destaca en goles o córners pero no en puntos, la frase lo dice.
+- **Jugadores**: sin porcentaje (un gol con 0,08 esperados saldría «1.150 % mejor»). Puntuación media por partido:
+  desde +1,5, «muy por encima de lo esperado»; desde +0,5, «por encima».
+- **Un dato** (goles, córners…): desde ±0,5, «más» o «menos de lo esperado»; desde ±0,8, «muchos más» o «muchos menos».
+- **Árbitro**: tarjetas por partido frente a las esperadas en sus partidos, desde 10 partidos; por debajo del 10 %,
+  «las normales».
+- Describe lo que ya pasó. Sigue valiendo lo de arriba: las sorpresas no se repiten.
+
 ## Próximas mejoras previstas
 
 - **Propuestas de la auditoría de octubre de 2026** ([auditoria-modelo.md](auditoria-modelo.md)), repasadas con la BD el 29-10-2026: aplicados el valor de las líneas de cuarto, la copia fija de lo anunciado y la dispersión propia del total en los conteos (sección 3); medidos y no aplicados la fuerza dinámica (sección 1, −0,0018 ± 0,0022), el apilado con el mercado y elegir por la probabilidad de valor (sección 6). Después, el mismo día: aplicada la ventaja local por liga (sección 1), medida y sin hacer falta la calibración de los empates, y hecho el comparador de Betano contra Pinnacle sin margen (sección 6). Quedan sin probar: remates a puerta como observación de la fuerza dinámica y Kelly contraído con la varianza (necesita una varianza por predicción, que daría la fuerza dinámica).

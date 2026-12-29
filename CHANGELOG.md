@@ -11,6 +11,7 @@ Versions up to 0.8.0 were reconstructed on 16-11-2026 from the git history and `
 - `apuestas escritorio-importar` copies localhost's data to the app, and `scripts/install-services.sh --sin-worker` leaves the downloads to it. `scripts/mcp.mjs` uses the app's data if it's installed.
 
 ### Changed
+- **Performance is read in plain words first** ("On a good run, 55 % better than expected"), with the numbers behind "Show more advanced stats": Surprises, the radar warnings, "Why it lost", My bets, the hit counters and the referee. The percentage compares the points a team took with the ones the bookmaker expected; with fewer than 3 matches or a gap under 2 points there is none (`services/plain.py`, `docs/modelos.md`, section 8). Probabilities, confidence, threshold and radar don't change.
 - The bet of the day loads about 40 % faster (0.30 s → 0.18 s): each match's distributions are computed once instead of once per price. The numbers don't change.
 
 ### Fixed

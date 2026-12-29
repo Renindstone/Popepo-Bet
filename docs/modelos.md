@@ -995,6 +995,26 @@ It doesn't change the model or the bets (no backtest needed): it sums up each we
   the radar flagged either team when the bet was generated. Real example: Sassuolo +1 (3-way) on 27-10
   lost 2-6; Lazio were on a hot streak after winning 0-3 in Turin at 17 % and their key player Kenneth Taylor played.
 
+### From the number to the phrase (`services/plain.py`, since 29-12-2026)
+
+The dashboard says it in words first and keeps the figures behind "Show more advanced stats". What may be claimed is
+decided in Python, with tests; `web/src/lib/frases.ts` only words it, in both languages.
+
+- **A team's percentage**: points taken against the bookmaker's expected points (`3 × P(win) + P(draw)`, no-vig; the
+  model's if there are no odds), over the matches of the range, rounded to 5. It doesn't come from the surprise score,
+  which mixes result, goals and corners and isn't a percentage. Example: Aston Villa, 13 points with 8.3 expected in 5
+  matches, "55 % better than expected".
+- **When there is no percentage**: with fewer than 3 matches (nor "run": only that match is told); with a gap under 2
+  points, what a single win turned into a draw changes ("slightly better"); and above double ("more than double"),
+  because with few points expected it shoots up (Monza would read "277 % better" with 3 matches).
+- **Radar and phrase can differ**: the radar still sorts by the surprise score. If a team stands out in goals or
+  corners but not in points, the phrase says so.
+- **Players**: no percentage (a goal with 0.08 expected would read "1,150 % better"). Mean score per match: from +1.5,
+  "far above expectations"; from +0.5, "above".
+- **One item** (goals, corners…): from ±0.5, "more" or "fewer than expected"; from ±0.8, "far more" or "far fewer".
+- **Referee**: cards per match against the expected ones in their matches, from 10 matches; under 10 %, "the usual".
+- It describes what already happened. What is said above still holds: surprises don't repeat.
+
 ## Upcoming planned improvements
 
 - **Proposals from the October 2026 audit** ([auditoria-modelo.md](auditoria-modelo.md)), reviewed with the database on 29-10-2026: applied the value of quarter lines, the fixed copy of what was announced and the total's own dispersion in the counts (section 3); measured and not applied dynamic strength (section 1, −0.0018 ± 0.0022), stacking with the market and choosing by the probability of value (section 6). Later the same day: per-league home advantage applied (section 1), draw calibration measured and not needed, and the model-free comparison of Betano against no-vig Pinnacle built (section 6). Still untested: shots on target as an observation of dynamic strength and Kelly shrunk with the variance (it needs a variance per prediction, which dynamic strength would provide).

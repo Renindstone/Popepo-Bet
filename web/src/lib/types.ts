@@ -319,6 +319,8 @@ export interface TeamAbsences {
 export interface RefereeProfile extends RefereeInMatch {
   referee: string;
   profile: string;
+  /** Tarjetas de más o de menos frente a las esperadas en sus partidos; 0 = lo normal, null = pocos partidos */
+  cards_pct: number | null;
   upcoming: string[];
 }
 
@@ -525,6 +527,23 @@ export interface WeekItem {
   book: string | null;
   kind: string | null;
   score: number;
+  /** De −2 (muy por debajo de lo esperado) a 2; en el resultado, 2 = dio la sorpresa y −2 = tropezó siendo favorito */
+  level: number;
+}
+
+/** Puntos sacados frente a los esperados (services/plain.py); con «mejor» o «peor», pct null es «más del doble» */
+export interface Trend {
+  n: number;
+  points: number;
+  expected: number;
+  verdict: "pocos" | "igual" | "algo_mejor" | "algo_peor" | "mejor" | "peor";
+  pct: number | null;
+}
+
+/** Nivel medio por partido (−1 a 2) y los datos que mejor lo cuentan */
+export interface PlayerSummary {
+  level: number;
+  facts: { item: WeekItem["item"]; actual: number; expected: number }[];
 }
 
 export interface WeekMatch {
@@ -544,6 +563,7 @@ export interface WeekTeam {
   score: number;
   mean: number;
   n_matches: number;
+  trend: Trend;
   matches?: WeekMatch[];
 }
 
@@ -557,6 +577,7 @@ export interface WeekPlayer {
   score: number;
   mean: number;
   n_matches: number;
+  summary: PlayerSummary;
   matches?: WeekMatch[];
 }
 
@@ -664,8 +685,9 @@ export interface RadarTeam {
   competition: string;
   kind: "racha" | "baja";
   score: number;
+  trend: Trend;
   n_matches: number;
-  reason: { type: "batacazo" | "pinchazo" | "suma"; match_id: number; label: string; date: string; p_win: number | null };
+  reason: { type: "batacazo" | "pinchazo" | "suma"; match_id: number; label: string; date: string; p_win: number | null; source?: "casa" | "modelo" };
   figures: RadarFigure[];
   matches?: { match_id: number; label: string; kickoff_local: string; score: number }[];
   next_matches: NextMatch[];
@@ -678,6 +700,7 @@ export interface RadarPlayer {
   team_id: number;
   team: string;
   score: number;
+  summary: PlayerSummary;
   minutes: number;
   n_matches: number;
   best: { match_id: number; label: string; items: WeekItem[] };

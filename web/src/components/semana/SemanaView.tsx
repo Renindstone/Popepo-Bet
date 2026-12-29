@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Crest } from "@/components/Crest";
-import { MatchItems, positionName, Ranking } from "@/components/semana/Ranking";
+import { positionName, Ranking, WeekNumbers, WeekPhrase } from "@/components/semana/Ranking";
 import { OnceSemana } from "@/components/semana/OnceSemana";
 import { Radar } from "@/components/semana/Radar";
 import { Tabs, useHashTab } from "@/components/Tabs";
-import { Empty, ErrorNote, Figure, Loading, PageTitle, Section } from "@/components/ui";
+import { Avanzadas, Empty, ErrorNote, Loading, PageTitle, Section } from "@/components/ui";
 import { useApi } from "@/lib/api";
-import { competitionName, monthAvailableFrom, rangeLabel, shiftDay, shortDate, signedNum, weekStart } from "@/lib/format";
+import { competitionName, monthAvailableFrom, rangeLabel, shiftDay, shortDate, weekStart } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { tr } from "@/lib/i18n";
 import type { PeriodRecap, WeekPlayer, WeekRecap, WeekTeam } from "@/lib/types";
@@ -183,8 +183,8 @@ function RecapBody({
                   <Section
                     title={tabs[0].label}
                     intro={tr(
-                      "En 4-3-3, los que más superaron lo que esperaba el modelo en cada línea. Porteros y defensas suman también los goles que recibió su equipo frente a lo esperado.",
-                      "In a 4-3-3, those who beat the model's expectations the most in each line. Goalkeepers and defenders also count the goals their team conceded against expectations.",
+                      "Los que más superaron lo esperado en cada puesto. A porteros y defensas les cuenta también que su equipo reciba pocos goles.",
+                      "Those who beat expectations the most in each position. For goalkeepers and defenders it also counts when their team concedes few goals.",
                     )}
                   >
                     <OnceSemana eleven={data.eleven} />
@@ -194,8 +194,8 @@ function RecapBody({
                   <Section
                     title={tr("Equipos", "Teams")}
                     intro={tr(
-                      "Resultado, goles y córners de cada equipo frente a la casa: el 1X2 sin margen y la línea principal antes del partido (si no hay, lo que esperaba el modelo).",
-                      "Each team's result, goals and corners against the bookmaker: the margin-free 1X2 and the main line before kick-off (if there is none, what the model expected).",
+                      "Los que más superaron lo que esperaba la casa, contando resultado, goles y córners.",
+                      "Those who beat the bookmaker's expectations the most, counting result, goals and corners.",
                     )}
                   >
                     <Ranking rows={data.teams} kind="equipos" />
@@ -205,44 +205,64 @@ function RecapBody({
                   <Section
                     title={tr("Jugadores", "Players")}
                     intro={tr(
-                      "Remates, remates a puerta, goles y asistencias frente a lo que esperaba el modelo antes del partido, ajustado a los minutos que jugó (desde 30).",
-                      "Shots, shots on target, goals and assists against what the model expected before kick-off, adjusted to the minutes played (from 30).",
+                      "Los que más superaron lo que esperaba el modelo, contando remates, remates a puerta, goles y asistencias.",
+                      "Those who beat the model's expectations the most, counting shots, shots on target, goals and assists.",
                     )}
                   >
                     <Ranking rows={data.players} kind="jugadores" />
                   </Section>
                 )}
               </Tabs>
-              <p className="pb-10 text-nota text-grafito">
-                {tr(
-                  "Cada dato suma de −1 a +1: 0 es lo esperado y cuanto más raro fue por arriba, más cerca de +1.",
-                  "Each item adds from −1 to +1: 0 is as expected and the more unusual on the upside, the closer to +1.",
-                )}{" "}
-                {month
-                  ? tr("El mes es la suma de sus partidos.", "The month is the sum of its matches.")
-                  : tr("La semana es la suma de sus partidos.", "The week is the sum of its matches.")}
-              </p>
+              <HowMeasured data={data} month={month} />
             </>
           )}
         </>
   );
 }
 
-function Coverage({ data }: { data: WeekRecap }) {
+/** Lo técnico, plegado al final: con qué se compara, cómo sale el porcentaje y cuántos partidos hay detrás */
+function HowMeasured({ data, month }: { data: WeekRecap; month: boolean }) {
   const c = data.coverage;
   const since = data.history_since ? shortDate(data.history_since) : null;
-  const parts = [
+  const notes = [
     tr(
-      `${c.played} ${c.played === 1 ? "partido jugado" : "partidos jugados"}${c.scheduled ? ` y ${c.scheduled} por jugarse` : ""}`,
-      `${c.played} ${c.played === 1 ? "match played" : "matches played"}${c.scheduled ? ` and ${c.scheduled} still to play` : ""}`,
+      "Porcentaje de un equipo: los puntos que sacó frente a los que esperaba la casa antes de cada partido (si no hay cuota, el modelo). Solo sale con 3 partidos o más y si la diferencia es de 2 puntos o más.",
+      "A team's percentage: the points it took against the ones the bookmaker expected before each match (the model, if there are no odds). It only shows with 3 matches or more and a gap of 2 points or more.",
     ),
-    tr(`equipos medidos frente a la casa en ${c.team_matches}`, `teams measured against the bookmaker in ${c.team_matches}`),
     tr(
-      `jugadores, en los ${c.with_prediction} con la previa del modelo guardada${since ? ` (se guarda desde el ${since})` : ""}`,
-      `players, in the ${c.with_prediction} with the model's preview saved${since ? ` (saved since ${since})` : ""}`,
+      "Puntuación de sorpresa: cada dato suma de −1 a +1; 0 es lo esperado y cuanto más raro fue por arriba, más cerca de +1. Ordena estas listas.",
+      "Surprise score: each item adds from −1 to +1; 0 is as expected and the more unusual on the upside, the closer to +1. It sorts these lists.",
+    ) + " " + (month ? tr("El mes es la suma de sus partidos.", "The month is the sum of its matches.") : tr("La semana es la suma de sus partidos.", "The week is the sum of its matches.")),
+    tr(
+      "Equipos: el 1X2 sin margen y la línea principal de goles y córners antes del partido. Jugadores: la previa del modelo, ajustada a los minutos que jugó (desde 30).",
+      "Teams: the margin-free 1X2 and the main goals and corners lines before kick-off. Players: the model's preview, adjusted to the minutes played (from 30).",
+    ),
+    tr(
+      `Equipos medidos en ${c.team_matches} partidos; jugadores, en los ${c.with_prediction} con la previa del modelo guardada${since ? ` (se guarda desde el ${since})` : ""}.`,
+      `Teams measured in ${c.team_matches} matches; players, in the ${c.with_prediction} with the model's preview saved${since ? ` (saved since ${since})` : ""}.`,
     ),
   ];
-  return <p className="mb-6 text-nota text-grafito">{`${parts.join("; ")}.`}</p>;
+  return (
+    <Avanzadas label={tr("Cómo se mide", "How it is measured")} className="pb-7">
+      <ul className="max-w-[72ch] space-y-1.5 text-nota text-grafito">
+        {notes.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
+    </Avanzadas>
+  );
+}
+
+function Coverage({ data }: { data: WeekRecap }) {
+  const c = data.coverage;
+  return (
+    <p className="mb-6 text-nota text-grafito">
+      {tr(
+        `${c.played} ${c.played === 1 ? "partido jugado" : "partidos jugados"}${c.scheduled ? ` y ${c.scheduled} por jugarse` : ""}.`,
+        `${c.played} ${c.played === 1 ? "match played" : "matches played"}${c.scheduled ? ` and ${c.scheduled} still to play` : ""}.`,
+      )}
+    </p>
+  );
 }
 
 function Destacado({ kind, month, row }: { kind: "equipo" | "jugador"; month: boolean; row: WeekTeam | WeekPlayer | null }) {
@@ -275,23 +295,15 @@ function Destacado({ kind, month, row }: { kind: "equipo" | "jugador"; month: bo
               <p className="semi truncate text-xl font-bold">{row.name}</p>
               <p className="truncate text-nota text-grafito">
                 {player
-                  ? [player.team, positionName(player.position), `${player.minutes} min`]
-                      .filter(Boolean)
-                      .join(" · ")
+                  ? [player.team, positionName(player.position)].filter(Boolean).join(" · ")
                   : competitionName((row as WeekTeam).competition)}
               </p>
             </div>
           </div>
-          <div className="mt-4 flex gap-8">
-            <Figure
-              size="lg"
-              value={signedNum(row.score)}
-              label={tr("de sorpresa", "surprise")}
-              tone={row.score > 0 ? "boli" : row.score < 0 ? "rojo" : undefined}
-            />
-            <Figure value={row.n_matches} label={row.n_matches === 1 ? tr("partido", "match") : tr("partidos", "matches")} />
+          <div className="mt-3 text-base">
+            <WeekPhrase row={row} />
           </div>
-          <MatchItems matches={row.matches} />
+          <WeekNumbers row={row} />
         </>
       )}
     </section>

@@ -254,9 +254,15 @@ El componente propio de la casa. El titular (h2 visual de 6 rem; el h1 es la tir
 
 ### Aviso del radar
 Recuadro con el filete de 3 px arriba: **rojo sobre rojo-suave** si el equipo va en baja y **de tinta sobre
-tarjeta-suave** si va en racha. Título en condensada («Bologna viene de un batacazo»), el porqué con la probabilidad que
+tarjeta-suave** si va en racha. Título en condensada con la frase («Hull City: en buena racha, más del doble de lo esperado»), los puntos, el porqué con la probabilidad que
 daba la casa, sus figuras con «en el once» o «fuera del once» y, siempre, la nota «Es un aviso…: no cambia la
-probabilidad ni el corte». En las listas va como etiqueta con palabra («Milan en baja»), que abre el recuadro.
+probabilidad ni el corte», con las puntuaciones en «Mostrar más estadísticas avanzadas». En las listas va como etiqueta
+con palabra («Milan en mala racha», «Genoa dio la sorpresa»), que abre el recuadro.
+
+### Frase y estadísticas avanzadas
+El rendimiento se lee primero en una frase (`Frase`, condensada de 20 px, en una sección; negrita normal en una lista) y
+debajo, en gris, con qué datos se dice. Los números van en `Avanzadas`: un `<details>` cerrado al entrar cuyo texto,
+subrayado y de 40 px de alto, es «Mostrar más estadísticas avanzadas». Ninguna frase dice que una racha vaya a seguir.
 
 ### Explicación de Claude
 Recuadro de tinta sobre tarjeta-suave con el título «Explicación de Claude», el texto plano, las fuentes como enlaces y

@@ -2,7 +2,10 @@
 
 import { Crest } from "@/components/Crest";
 import { PitchDisc, PitchFrame, PitchName } from "@/components/Pitch";
+import { scoreClass } from "@/components/semana/Ranking";
+import { Avanzadas } from "@/components/ui";
 import { shortName, signedNum } from "@/lib/format";
+import { factsText } from "@/lib/frases";
 import { tr } from "@/lib/i18n";
 import type { WeekRecap } from "@/lib/types";
 
@@ -66,7 +69,6 @@ export function OnceSemana({ eleven }: { eleven: WeekRecap["eleven"] }) {
                   <Crest id={sl.player.team_id} size={22} />
                 </PitchDisc>
                 <PitchName>{shortName(sl.player.name)}</PitchName>
-                <PitchName>{signedNum(sl.player.score, 1)}</PitchName>
               </>
             ) : (
               <>
@@ -77,31 +79,39 @@ export function OnceSemana({ eleven }: { eleven: WeekRecap["eleven"] }) {
           </div>
         ))}
       </PitchFrame>
-      <dl className="space-y-3 text-interfaz">
+      <div className="space-y-3 text-interfaz">
         {byLine.map((l) => (
           <div key={l.line}>
-            <dt className="text-nota font-semibold text-grafito">{lineName(l.line)}</dt>
-            <dd>
+            <h3 className="text-nota font-semibold text-grafito">{lineName(l.line)}</h3>
+            <div>
               {l.players.length === 0 ? (
                 <span className="text-nota text-grafito">{tr("Aún nadie con datos suficientes.", "Nobody with enough data yet.")}</span>
               ) : (
                 <ul>
                   {l.players.map((p) => (
-                    <li key={p.player_id} className="flex justify-between gap-4 py-0.5">
-                      <span className="min-w-0 truncate">
-                        {p.name} <span className="text-grafito">({p.team})</span>
-                      </span>
-                      <span className={`num shrink-0 font-semibold ${p.score > 0 ? "text-boli" : p.score < 0 ? "text-rojo" : ""}`}>
-                        {signedNum(p.score)}
-                      </span>
+                    <li key={p.player_id} className="py-0.5">
+                      <span className="font-semibold">{p.name}</span> <span className="text-grafito">({p.team})</span>
+                      {p.summary.facts.length > 0 && `: ${factsText(p.summary)}`}
                     </li>
                   ))}
                 </ul>
               )}
-            </dd>
+            </div>
           </div>
         ))}
-      </dl>
+        {placed.some((sl) => sl.player) && (
+          <Avanzadas of={tr("once", "team")}>
+            <ul className="space-y-0.5 text-nota">
+              {byLine.flatMap((l) => l.players).map((p) => (
+                <li key={p.player_id} className="flex justify-between gap-4">
+                  <span className="text-grafito">{p.name}</span>
+                  <span className={`num shrink-0 font-semibold ${scoreClass(p.score)}`}>{signedNum(p.score)}</span>
+                </li>
+              ))}
+            </ul>
+          </Avanzadas>
+        )}
+      </div>
     </div>
   );
 }

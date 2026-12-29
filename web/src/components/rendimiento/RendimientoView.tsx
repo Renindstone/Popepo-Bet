@@ -7,7 +7,7 @@ import { type FormEvent, Fragment, useMemo, useState } from "react";
 import { PorQueFallo } from "@/components/PorQueFallo";
 import { baseOption, Chart, type ChartTheme, useChartTheme } from "@/components/Chart";
 import { PickRecord } from "@/components/PickRecord";
-import { Button, Empty, ErrorNote, Figure, Loading, PageTitle, Section, Tag } from "@/components/ui";
+import { Avanzadas, Button, Empty, ErrorNote, Figure, Frase, Loading, PageTitle, Section, Tag } from "@/components/ui";
 import { put, useApi } from "@/lib/api";
 import {
   competitionName,
@@ -21,6 +21,7 @@ import {
   signedPct,
   splitMatch,
 } from "@/lib/format";
+import { luckText, moneyText, unitsText } from "@/lib/frases";
 import { tr } from "@/lib/i18n";
 import { betLabel, bookmakerName, clvRefText, marketName } from "@/lib/markets";
 import type { Aggregate, Bankroll, Performance, PickHistory, QualifiedPicks, UserBet } from "@/lib/types";
@@ -107,7 +108,7 @@ export function RendimientoView() {
             <Link href="/evaluar" className="font-semibold text-boli underline underline-offset-4">
               {tr("Evaluar cuota", "Check odds")}
             </Link>{" "}
-            {tr("para seguir tu ROI y tu CLV.", "to track your ROI and CLV.")}
+            {tr("para ver cómo te va.", "to see how you are doing.")}
           </Empty>
         ) : (
           <BetsTable rows={bets.data} currency={currency} />
@@ -136,8 +137,8 @@ export function RendimientoView() {
         id="corte"
         title={tr("Las que pasan el corte", "Bets that pass the cut")}
         intro={tr(
-          "Todas las apuestas con valor que pasaron el corte de valor, probabilidad y confianza, no solo la apuesta del día. Se guarda el último cálculo antes del partido: las que se retiraron o dejaron de pasar el corte no cuentan. Con 1 unidad por apuesta. El CLV compara la cuota tomada con la justa (sin margen) de Pinnacle unos 15 minutos antes del partido, o con el cierre de bet365: con unos cientos de apuestas dice si hay ventaja mucho antes que el ROI. Hasta el 28-10 la de Pinnacle solía ser de horas antes.",
-          "Every value bet that passed the value, probability and confidence cut, not just the bet of the day. The last calculation before kick-off is kept: those withdrawn or that stopped passing the cut do not count. Staking 1 unit per bet. CLV compares the odds taken with Pinnacle's fair (margin-free) odds about 15 minutes before kick-off, or with the bet365 closing line: with a few hundred bets it shows whether there is an edge long before ROI does. Until 28-10 the Pinnacle price was usually from hours before.",
+          "Todas las apuestas con valor que pasaron el corte de valor, probabilidad y confianza, no solo la apuesta del día. Con 1 unidad por apuesta.",
+          "Every value bet that passed the value, probability and confidence cut, not just the bet of the day. Staking 1 unit per bet.",
         )}
       >
         <PickRecord variant="row" source="corte" />
@@ -154,23 +155,32 @@ function Resumen({ total, currency }: { total: Aggregate; currency: string }) {
   return (
     <Section
       title={tr("Resumen", "Summary")}
-      intro={tr(
-        "El CLV compara tu cuota con la de cierre. Un CLV positivo y sostenido es la mejor señal de que apuestas con criterio, aunque el resultado tarde en reflejarlo.",
-        "CLV compares your odds with the closing odds. A positive, sustained CLV is the best sign that you bet with judgement, even if results take time to show it.",
-      )}
     >
       {total.bets === 0 ? (
         <Empty>{tr("Sin apuestas liquidadas en este periodo.", "No settled bets in this period.")}</Empty>
       ) : (
-        <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4 lg:grid-cols-7">
-          <Figure size="lg" value={money(total.profit, currency, true)} label={tr("beneficio", "profit")} tone={tone(total.profit)} />
-          <Figure size="lg" value={signedPct(total.roi)} label="ROI" tone={tone(total.roi)} />
-          <Figure size="lg" value={signedPct(total.avg_clv)} label={tr("CLV medio", "average CLV")} tone={tone(total.avg_clv)} />
-          <Figure value={pct(total.hit_rate)} label={tr("acierto", "hit rate")} />
-          <Figure value={int(total.bets)} label={tr("apuestas liquidadas", "settled bets")} />
-          <Figure value={money(total.staked, currency)} label={tr("apostado", "staked")} />
-          <Figure value={odds(total.avg_odds)} label={tr("cuota media", "average odds")} />
-        </div>
+        <>
+          <Frase
+            tone={total.profit < 0 ? "rojo" : undefined}
+            note={`${total.hit_rate == null ? "" : `${tr(`Aciertas el ${pct(total.hit_rate)}.`, `You win ${pct(total.hit_rate)} of them.`)} `}${luckText(total.bets)}`}
+          >
+            {moneyText(total.profit, money(Math.abs(total.profit), currency), total.bets)}.
+          </Frase>
+          <Avanzadas className="mt-2" of={tr("resumen", "summary")}>
+            <p className="mb-4 max-w-[72ch] text-nota text-grafito">
+              {tr(
+                "El CLV compara tu cuota con la de cierre. Un CLV positivo y sostenido es la mejor señal de que apuestas con criterio, aunque el resultado tarde en reflejarlo.",
+                "CLV compares your odds with the closing odds. A positive, sustained CLV is the best sign that you bet with judgement, even if results take time to show it.",
+              )}
+            </p>
+            <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
+              <Figure value={signedPct(total.roi)} label="ROI" tone={tone(total.roi)} />
+              <Figure value={signedPct(total.avg_clv)} label={tr("CLV medio", "average CLV")} tone={tone(total.avg_clv)} />
+              <Figure value={money(total.staked, currency)} label={tr("apostado", "staked")} />
+              <Figure value={odds(total.avg_odds)} label={tr("cuota media", "average odds")} />
+            </div>
+          </Avanzadas>
+        </>
       )}
     </Section>
   );
@@ -461,16 +471,18 @@ function Desglose({ p, currency }: { p: Performance; currency: string }) {
     <Section
       title={tr("Desglose", "Breakdown")}
       intro={tr(
-        "Dónde ganas y dónde pierdes. Con pocas apuestas por grupo, el ROI es sobre todo ruido.",
-        "Where you win and where you lose. With few bets per group, ROI is mostly noise.",
+        "Dónde ganas y dónde pierdes. Con pocas apuestas en un grupo, el resultado es sobre todo suerte.",
+        "Where you win and where you lose. With few bets in a group, the result is mostly luck.",
       )}
     >
-      <div className="grid gap-x-10 gap-y-10 lg:grid-cols-2">
-        <Grupo title={tr("Por mercado", "By market")} data={p.market} name={marketLabel} currency={currency} chart />
-        <Grupo title={tr("Por competición", "By competition")} data={p.competition} name={competitionName} currency={currency} chart />
-        <Grupo title={tr("Por casa", "By bookmaker")} data={p.bookmaker} name={bookmakerName} currency={currency} />
-        <Grupo title={tr("Por rango de cuota", "By odds range")} data={p.odds_band} name={oddsBand} currency={currency} />
-      </div>
+      <Avanzadas of={tr("desglose", "breakdown")}>
+        <div className="grid gap-x-10 gap-y-10 lg:grid-cols-2">
+          <Grupo title={tr("Por mercado", "By market")} data={p.market} name={marketLabel} currency={currency} chart />
+          <Grupo title={tr("Por competición", "By competition")} data={p.competition} name={competitionName} currency={currency} chart />
+          <Grupo title={tr("Por casa", "By bookmaker")} data={p.bookmaker} name={bookmakerName} currency={currency} />
+          <Grupo title={tr("Por rango de cuota", "By odds range")} data={p.odds_band} name={oddsBand} currency={currency} />
+        </div>
+      </Avanzadas>
     </Section>
   );
 }
@@ -803,17 +815,22 @@ function Historial({ h }: { h: PickHistory }) {
   }
   return (
     <>
-      <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-5">
-        <Figure value={int(h.picks)} label={tr("apuestas del día", "bets of the day")} />
-        <Figure
-          value={`${h.profit_units > 0 ? "+" : ""}${h.profit_units.toFixed(2)} u`}
-          label={tr("beneficio en unidades", "profit in units")}
-          tone={h.profit_units > 0 ? "boli" : h.profit_units < 0 ? "rojo" : undefined}
-        />
-        <Figure value={signedPct(h.roi)} label="ROI" />
-        <Figure value={pct(h.hit_rate)} label={tr("acierto", "hit rate")} />
-        <Figure value={signedPct(h.avg_clv)} label={tr("CLV medio", "average CLV")} />
-      </div>
+      <Frase tone={h.profit_units < 0 ? "rojo" : undefined} note={luckText(h.picks)}>
+        {unitsText(h.profit_units, h.picks)}.
+      </Frase>
+      <Avanzadas className="mt-2" of={tr("último año", "last year")}>
+        <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-5">
+          <Figure value={int(h.picks)} label={tr("apuestas del día", "bets of the day")} />
+          <Figure
+            value={`${h.profit_units > 0 ? "+" : ""}${h.profit_units.toFixed(2)} u`}
+            label={tr("beneficio en unidades", "profit in units")}
+            tone={h.profit_units > 0 ? "boli" : h.profit_units < 0 ? "rojo" : undefined}
+          />
+          <Figure value={signedPct(h.roi)} label="ROI" />
+          <Figure value={pct(h.hit_rate)} label={tr("acierto", "hit rate")} />
+          <Figure value={signedPct(h.avg_clv)} label={tr("CLV medio", "average CLV")} />
+        </div>
+      </Avanzadas>
       <ul className="mt-6 divide-y divide-regla-suave border-y border-regla-suave md:hidden">
         {[...h.last].reverse().map((r, i) => {
           const [home, away] = splitMatch(r.match);

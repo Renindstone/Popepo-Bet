@@ -8,7 +8,8 @@ import { Crest } from "@/components/Crest";
 import { Tabs, useHashTab } from "@/components/Tabs";
 import { AlertList } from "@/components/Avisos";
 import { RivalrySection, RivalryTag } from "@/components/Rivalry";
-import { Empty, ErrorNote, Figure, Loading, PageTitle, Section, Tag, TriBar } from "@/components/ui";
+import { Avanzadas, Empty, ErrorNote, Figure, Loading, PageTitle, Section, Tag, TriBar } from "@/components/ui";
+import { refereeText } from "@/lib/frases";
 import { useApi } from "@/lib/api";
 import { int, num, odds, pct, shortDate, signedPct, stageText } from "@/lib/format";
 import { tr } from "@/lib/i18n";
@@ -440,29 +441,33 @@ function Arbitro({ referee }: { referee: RefereeInMatch | null }) {
       <h3 className="semi text-lg font-bold">{tr("Árbitro", "Referee")}</h3>
       <p className="mt-0.5 flex flex-wrap items-center gap-2">
         <span className="font-semibold">{referee.name}</span>
-        {p && <Tag tone={PROFILE_TONE[p.profile] ?? "neutral"}>{tr(p.profile, PROFILE_EN[p.profile] ?? p.profile)}</Tag>}
+        {/* Sin etiqueta si diría otra cosa que la frase: «normal» o con muy pocos partidos */}
+        {!!p?.cards_pct && p.profile !== "normal" && <Tag tone={PROFILE_TONE[p.profile] ?? "neutral"}>{tr(p.profile, PROFILE_EN[p.profile] ?? p.profile)}</Tag>}
       </p>
       {referee.cards_per_match == null ? (
         <p className="mt-2 text-interfaz text-grafito">{referee.note ?? tr("Sin historial suficiente.", "Not enough history.")}</p>
       ) : (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-4">
-            <Figure
-              value={num(referee.cards_per_match, 1)}
-              label={tr(
-                `tarjetas por partido (esperadas ${num(referee.expected_cards_per_match, 1)})`,
-                `cards per match (expected ${num(referee.expected_cards_per_match, 1)})`,
-              )}
-            />
-            <Figure value={num(referee.fouls_per_match, 1)} label={tr("faltas por partido", "fouls per match")} />
-            <Figure
-              value={`×${num(referee.cards_factor, 2)}`}
-              label={tr("factor de tarjetas", "cards factor")}
-              tone={(referee.cards_factor ?? 1) >= 1.05 ? "rojo" : undefined}
-            />
-            <Figure value={`×${num(referee.fouls_factor, 2)}`} label={tr("factor de faltas", "fouls factor")} />
-          </div>
-          <p className="mt-3 text-nota text-grafito">
+          {p && <p className="mt-2 font-semibold">{refereeText(p.cards_pct)}</p>}
+          <Avanzadas of={referee.name}>
+            <div className="grid grid-cols-2 gap-4">
+              <Figure
+                value={num(referee.cards_per_match, 1)}
+                label={tr(
+                  `tarjetas por partido (esperadas ${num(referee.expected_cards_per_match, 1)})`,
+                  `cards per match (expected ${num(referee.expected_cards_per_match, 1)})`,
+                )}
+              />
+              <Figure value={num(referee.fouls_per_match, 1)} label={tr("faltas por partido", "fouls per match")} />
+              <Figure
+                value={`×${num(referee.cards_factor, 2)}`}
+                label={tr("factor de tarjetas", "cards factor")}
+                tone={(referee.cards_factor ?? 1) >= 1.05 ? "rojo" : undefined}
+              />
+              <Figure value={`×${num(referee.fouls_factor, 2)}`} label={tr("factor de faltas", "fouls factor")} />
+            </div>
+          </Avanzadas>
+          <p className="mt-1 text-nota text-grafito">
             {int(referee.matches)}{" "}
             {referee.matches === 1 ? tr("partido en la muestra", "match in the sample") : tr("partidos en la muestra", "matches in the sample")}
             {referee.last_match ? tr(`, el último el ${shortDate(referee.last_match)}`, `, the latest on ${shortDate(referee.last_match)}`) : ""}.

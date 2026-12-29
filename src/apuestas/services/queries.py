@@ -18,7 +18,7 @@ from apuestas.db import models as m
 from apuestas.db.session import session_scope
 from apuestas.features import lineup as lu_feat
 from apuestas.models.fitting import load_bundle
-from apuestas.services import analysis, picks, radar, rivalries, tracker
+from apuestas.services import analysis, picks, plain, radar, rivalries, tracker
 
 
 class NotFound(LookupError):
@@ -261,7 +261,7 @@ def referee_profile(name: str) -> dict:
         factor = stats.get("cards_factor", 1.0)
         verdict = ("muy tarjetero" if factor >= 1.15 else "tarjetero" if factor >= 1.05 else
                    "permisivo" if factor <= 0.9 else "normal")
-        return {"referee": best[1], **stats, "profile": verdict,
+        return {"referee": best[1], **stats, "profile": verdict, "cards_pct": plain.referee_cards_pct(stats),
                 "upcoming": [f"{x.home_team.name} vs {x.away_team.name}" for x in upcoming_matches]}
 
 

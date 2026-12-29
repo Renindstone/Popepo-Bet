@@ -1,18 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Figure } from "@/components/ui";
+import { Avanzadas, Figure, Frase } from "@/components/ui";
 import { useApi } from "@/lib/api";
 import { int, pct, shortDate, signedPct } from "@/lib/format";
+import { luckText, unitsText } from "@/lib/frases";
 import { tr } from "@/lib/i18n";
 import type { QualifiedPicks, PickRecord as Record } from "@/lib/types";
 
 function units(u: number): string {
   return `${u > 0 ? "+" : ""}${u.toFixed(2)} u`;
-}
-
-function toneClass(v: number | null | undefined): string {
-  return v == null || v === 0 ? "" : v > 0 ? "text-boli" : "text-rojo";
 }
 
 const sources = () => ({
@@ -67,17 +64,7 @@ export function PickRecord({
             <strong className={`num ${tone === "boli" ? "text-boli" : tone === "rojo" ? "text-rojo" : ""}`}>
               {units(r.profit_units)}
             </strong>{" "}
-            {tr("con 1 u por apuesta", "staking 1 u per bet")}; {pending}.{" "}
-            {r.avg_clv != null && (
-              <>
-                {tr("CLV medio", "Average CLV")}{" "}
-                <strong className={`num ${toneClass(r.avg_clv)}`}>{signedPct(r.avg_clv)}</strong>{" "}
-                {tr(
-                  `frente a Pinnacle sin margen antes del partido (${int(r.with_clv)} con referencia).`,
-                  `against margin-free Pinnacle before kick-off (${int(r.with_clv)} with a reference).`,
-                )}{" "}
-              </>
-            )}
+            {tr("con 1 u por apuesta", "staking 1 u per bet")}; {pending}. {luckText(r.settled)}{" "}
           </>
         )}
         <Link href="/rendimiento#corte" className="font-semibold text-boli underline underline-offset-4">
@@ -93,21 +80,43 @@ export function PickRecord({
         <h3 className="semi mb-3 text-base font-bold">
           {tr("Desde el inicio", "Since the start")} ({sinceDate ?? tr("el inicio", "the start")})
         </h3>
-        <div className={`grid grid-cols-2 gap-x-8 gap-y-6 ${source === "corte" ? "sm:grid-cols-4 lg:grid-cols-7" : "sm:grid-cols-6"}`}>
-          <Figure value={of(r.hits, decided)} label={tr("aciertos", "won")} tone={r.hits > 0 ? "boli" : undefined} />
-          <Figure value={pct(r.hit_rate)} label={tr("acierto (sin devueltas)", "hit rate (no refunds)")} />
-          <Figure value={int(r.misses)} label={tr("falladas", "lost")} />
-          <Figure value={int(r.pushes)} label={tr("devueltas", "refunded")} />
-          <Figure value={int(r.pending)} label={tr("por jugarse", "still to play")} />
-          <Figure value={units(r.profit_units)} label={tr(`beneficio (ROI ${signedPct(r.roi)})`, `profit (ROI ${signedPct(r.roi)})`)} tone={tone} />
-          {source === "corte" && (
-            <Figure
-              value={signedPct(r.avg_clv)}
-              label={tr(`CLV medio (${int(r.with_clv)} con referencia)`, `average CLV (${int(r.with_clv)} with a reference)`)}
-              tone={r.avg_clv == null || r.avg_clv === 0 ? undefined : r.avg_clv > 0 ? "boli" : "rojo"}
-            />
-          )}
-        </div>
+        <Frase
+          tone={r.profit_units < 0 ? "rojo" : undefined}
+          note={
+            r.settled === 0
+              ? r.pending > 0 && tr(`Hay ${int(r.pending)} por jugarse.`, `${int(r.pending)} still to play.`)
+              : `${tr(`Acertó ${of(r.hits, decided)}.`, `${of(r.hits, decided)} won.`)} ${luckText(r.settled)}`
+          }
+        >
+          {r.settled === 0 ? tr("Aún no terminó ninguna", "None has finished yet") : unitsText(r.profit_units, r.settled)}.
+        </Frase>
+        {r.settled > 0 && (
+          <Avanzadas className="mt-2" of={src.title}>
+            {source === "corte" && (
+              <p className="mb-4 max-w-[72ch] text-nota text-grafito">
+                {tr(
+                  "Se guarda el último cálculo antes del partido: las que se retiraron o dejaron de pasar el corte no cuentan. El CLV compara la cuota tomada con la justa (sin margen) de Pinnacle unos 15 minutos antes del partido, o con el cierre de bet365: con unos cientos de apuestas dice si hay ventaja mucho antes que el ROI. Hasta el 28-10 la de Pinnacle solía ser de horas antes.",
+                  "The last calculation before kick-off is kept: those withdrawn or that stopped passing the cut do not count. CLV compares the odds taken with Pinnacle's fair (margin-free) odds about 15 minutes before kick-off, or with the bet365 closing line: with a few hundred bets it shows whether there is an edge long before ROI does. Until 28-10 the Pinnacle price was usually from hours before.",
+                )}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
+              <Figure value={of(r.hits, decided)} label={tr("aciertos", "won")} tone={r.hits > 0 ? "boli" : undefined} />
+              <Figure value={pct(r.hit_rate)} label={tr("acierto (sin devueltas)", "hit rate (no refunds)")} />
+              <Figure value={int(r.misses)} label={tr("falladas", "lost")} />
+              <Figure value={int(r.pushes)} label={tr("devueltas", "refunded")} />
+              <Figure value={int(r.pending)} label={tr("por jugarse", "still to play")} />
+              <Figure value={units(r.profit_units)} label={tr(`beneficio (ROI ${signedPct(r.roi)})`, `profit (ROI ${signedPct(r.roi)})`)} tone={tone} />
+              {source === "corte" && (
+                <Figure
+                  value={signedPct(r.avg_clv)}
+                  label={tr(`CLV medio (${int(r.with_clv)} con referencia)`, `average CLV (${int(r.with_clv)} with a reference)`)}
+                  tone={r.avg_clv == null || r.avg_clv === 0 ? undefined : r.avg_clv > 0 ? "boli" : "rojo"}
+                />
+              )}
+            </div>
+          </Avanzadas>
+        )}
       </div>
     );
   }
