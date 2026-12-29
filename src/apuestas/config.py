@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -18,6 +19,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://apuestas@127.0.0.1:5433/apuestas"
     timezone: str = "America/Lima"
+    # La app de escritorio (docs/adr/0012) lo enciende al arrancar; en localhost, siempre apagado
+    escritorio: bool = False
     var_dir: Path = PROJECT_DIR / "var"
 
     # FotMob puso una comprobación anti-bots en su API (15-12-2026) y no se esquiva (regla 2): apagada, no se le pide
@@ -137,4 +140,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    # La app de escritorio guarda las claves en su carpeta de datos, no en el proyecto
+    return Settings(_env_file=os.environ.get("APUESTAS_ENV_FILE", PROJECT_DIR / ".env"))

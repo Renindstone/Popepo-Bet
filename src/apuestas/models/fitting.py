@@ -108,7 +108,9 @@ def bundle_path() -> Path:
 def save_bundle(bundle: ModelBundle, path: Path | None = None) -> Path:
     path = path or bundle_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(bundle.to_json()))
+    tmp = path.with_suffix(".tmp")  # de una vez: si el proceso se cierra a mitad, queda el modelo anterior
+    tmp.write_text(json.dumps(bundle.to_json()))
+    tmp.replace(path)
     return path
 
 

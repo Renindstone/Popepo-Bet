@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Annotated
 
 import typer
 from rich.console import Console
@@ -259,6 +261,18 @@ def worker() -> None:
 
     _logging(False)
     run()
+
+
+@app.command()
+def escritorio(
+    datos: Annotated[Path, typer.Option(help="Carpeta de datos de la app")],
+    panel: Annotated[Path, typer.Option(help="Panel compilado con POPEPO_ESCRITORIO=1 (web/out)")],
+    puerto: int = typer.Option(8010, help="Puerto preferido; si está ocupado, el siguiente libre"),
+) -> None:
+    """App de escritorio: base propia, API, panel y tareas en un proceso. La lanza la ventana, no se usa a mano."""
+    from apuestas.escritorio.arranque import ejecutar
+
+    ejecutar(datos.resolve(), panel.resolve(), puerto)
 
 
 archive_app = typer.Typer(help="Almacenamiento por niveles y archivo histórico", no_args_is_help=True)

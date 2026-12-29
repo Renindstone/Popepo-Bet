@@ -80,17 +80,18 @@ def worker_busy() -> bool:
             m.IngestionRun.status == "running", m.IngestionRun.started_at >= datetime.now(UTC) - STALE_RUN)))
 
 
-def start() -> dict:
+def start(plan: list[tuple[str, Callable[[], object]]] | None = None, forzar: bool = False) -> dict:
+    """Empieza en segundo plano. La app de escritorio pasa su propio plan y lo fuerza: sin pausa ni mirar al worker."""
     now = datetime.now(UTC)
     with _lock:
         if _state["running"]:
             raise SyncRefused("Ya hay una sincronización en marcha.")
-        if _state["finished_at"] and now - _state["finished_at"] < COOLDOWN:
+        if not forzar and _state["finished_at"] and now - _state["finished_at"] < COOLDOWN:
             wait = _state["finished_at"] + COOLDOWN - now
             raise SyncRefused(f"Se sincronizó hace poco: vuelve a intentarlo en {max(1, round(wait.seconds / 60))} min.")
-    if worker_busy():
+    if not forzar and worker_busy():
         raise SyncRefused("El worker está descargando datos ahora mismo; espera a que termine.")
-    plan = steps()
+    plan = plan or steps()
     with _lock:
         if _state["running"]:
             raise SyncRefused("Ya hay una sincronización en marcha.")

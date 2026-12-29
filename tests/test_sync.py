@@ -97,3 +97,13 @@ def test_worker_busy_ignores_runs_left_running_by_a_restart(monkeypatch):
         s.add(m.IngestionRun(source="fotmob", task="league EPL", status="running", started_at=now))
         s.flush()
         assert sync.worker_busy() is True
+
+
+def test_desktop_plan_skips_the_pause_and_the_worker(monkeypatch):
+    """La primera descarga de la app de escritorio usa su propio plan y no espera a nadie."""
+    monkeypatch.setattr(sync, "worker_busy", lambda: True)
+    ran = []
+    for _ in range(2):
+        sync.start([("propio", lambda: ran.append(1))], forzar=True)
+        wait_done()
+    assert ran == [1, 1]
