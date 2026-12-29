@@ -8,6 +8,7 @@ Este archivo es para cualquier IA que trabaje en el repositorio (Claude Code, Co
 - [`docs/modelos.md`](docs/modelos.md): modelo estadístico, reglas de prudencia y resultados del backtest.
 - [`docs/fuentes.md`](docs/fuentes.md): de dónde salen los datos y cómo se validan.
 - [`docs/instalacion.md`](docs/instalacion.md): instalación desde cero y servicios.
+- [`docs/escritorio.md`](docs/escritorio.md): la app de escritorio (usarla, construir el paquete, traer los datos de localhost y volver atrás).
 - [`docs/adr/`](docs/adr/): decisiones de arquitectura y su porqué.
 - [`web/AGENTS.md`](web/AGENTS.md): antes de tocar el panel (Next.js 16 tiene cambios incompatibles con lo que conoces).
 - [`CHANGELOG.md`](CHANGELOG.md): versiones y qué cambió en cada una.
@@ -50,8 +51,10 @@ Análisis de apuestas de fútbol prepartido: Premier League, Bundesliga, LaLiga,
 4. Si cambia el esquema de la BD: `.venv/bin/alembic revision --autogenerate -m "…"` y `.venv/bin/alembic upgrade head`.
 5. Actualiza la documentación, en inglés y en su copia en español: README (cómo se usa), `docs/` (cómo funciona), un ADR si es una decisión de arquitectura y `docs/estado.md` (qué cambió y qué queda pendiente). Anota el cambio en `CHANGELOG.md`, en **Unreleased**. Si es un cambio grande (una liga o competición nueva, un cambio del modelo justificado con el backtest, una página nueva del panel o una forma nueva de instalar o usar el proyecto), corta versión: pasa **Unreleased** a un número nuevo con la fecha, sube la versión en `pyproject.toml`, `src/apuestas/__init__.py`, `web/package.json` y `web/package-lock.json`, y crea la etiqueta `git tag vX.Y.Z` (súbela con `git push --tags`).
 6. Commit en español que explique el porqué, y `git push` a `main` (está permitido subir directo; para cambios grandes o dudosos usa una rama y un PR).
-7. Reinicia lo que cambió: `systemctl --user restart apuestas-api apuestas-worker`, y `apuestas-web` si tocaste `web/` (se recompila al arrancar). Comprueba que quedan `active`.
+7. Reinicia lo que cambió: `systemctl --user restart apuestas-api apuestas-worker`, y `apuestas-web` si tocaste `web/` (se recompila al arrancar). Comprueba que quedan `active`. Si `systemctl --user is-enabled apuestas-worker` dice `disabled`, descarga la app de escritorio: no arranques el worker, porque los dos gastarían el mismo cupo.
 8. Si existe `graphify-out/`, ejecuta `graphify update .`.
+
+**La app de escritorio** (`escritorio/`, `src/apuestas/escritorio/`, ADR 0012) usa el mismo código, pero solo recibe un cambio con un paquete nuevo. Después del commit: `escritorio/construir.sh`, `escritorio/probar.sh` y el dueño instala el `.rpm` de `escritorio/dist/` (pide su contraseña). Al cortar versión, sube también la de `escritorio/tauri.conf.json`; si no coincide con `pyproject.toml`, el paquete no se construye. Si añades o actualizas una librería de Python, rehaz `escritorio/restricciones.txt`. **No publiques ningún paquete** (ni en GitHub) sin el OK del dueño: football-data aún no ha dado permiso.
 
 ## Comandos
 
@@ -71,6 +74,7 @@ Análisis de apuestas de fútbol prepartido: Premier League, Bundesliga, LaLiga,
 - `src/apuestas/features/`: alineación frente al once típico, contexto y dificultad.
 - `src/apuestas/services/`: `analysis.py` (partido completo y reglas de prudencia), `match_model.py` (matriz de marcadores), `picks.py` (apuesta del día y liquidación), `tracker.py`, `queries.py` (capa común de API, MCP y bot), `weekly.py` y `radar.py` (Sorpresas: semana, mes, radar y avisos), `failure.py` (por qué falló la apuesta del día), `ai_notes.py` (explicaciones de Claude), `captures.py` y `capture_engines.py` (capturas de cuotas que lee una IA, ADR 0005).
 - `src/apuestas/jobs/scheduler.py`: tareas programadas del worker. `api/`, `mcp_server/`, `bot/`: las interfaces.
+- `src/apuestas/escritorio/`: la app de escritorio (arranque, PostgreSQL propio, claves, importar). `escritorio/`: su ventana en Rust (Tauri) y el paquete.
 - `web/`: panel Next.js + TypeScript + Tailwind + ECharts que consume la API.
 - `var/` (no se sube): caché HTTP, modelos, capturas, copias de la BD, registros.
 

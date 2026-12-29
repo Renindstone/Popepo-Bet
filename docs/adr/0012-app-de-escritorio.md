@@ -6,7 +6,7 @@
 
 ## Context
 
-Using Popepo-Bet takes a terminal, PostgreSQL, Python and Node. The owner wants an installable app that people without technical knowledge could use one day. First he'll test it himself on Fedora Workstation 45. Friends on Windows come later, after asking football-data for permission: its site says the data is for private individuals, not for training products using bots or AI.
+Using Popepo-Bet takes a terminal, PostgreSQL, Python and Node. The owner wants an installable app that people without technical knowledge could use one day. The first trial is the owner's own, on Fedora Workstation 45. Friends on Windows come later, after asking football-data for permission: its site says the data is for private individuals, not for training products using bots or AI.
 
 ## Decision
 

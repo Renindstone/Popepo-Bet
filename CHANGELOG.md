@@ -6,6 +6,10 @@ Versions up to 0.8.0 were reconstructed on 16-11-2026 from the git history and `
 
 ## [Unreleased]
 
+### Added
+- **Desktop app for Fedora, on trial** ([ADR 0012](docs/adr/0012-app-de-escritorio.md), [how to use and build it](docs/escritorio.md)): a window with an icon next to the clock, its own database and downloads, and the source keys pasted from the dashboard. `escritorio/construir.sh` builds the `.rpm` in a container and `escritorio/probar.sh` tests it in a clean Fedora. No package is published.
+- `apuestas escritorio-importar` copies localhost's data to the app, and `scripts/install-services.sh --sin-worker` leaves the downloads to it. `scripts/mcp.mjs` uses the app's data if it's installed.
+
 ### Changed
 - The bet of the day loads about 40 % faster (0.30 s → 0.18 s): each match's distributions are computed once instead of once per price. The numbers don't change.
 

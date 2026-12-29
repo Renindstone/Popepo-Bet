@@ -59,6 +59,8 @@ El panel lo lee con `GET /picks/{pick_id}/review` (`verdict.for_user`), y `exper
 
 **Capturas de cuotas** (`services/captures.py`, `services/capture_engines.py`): el panel sube la imagen a la API. Un hilo de la API lanza Claude Code (`claude -p`), aislado y con el servidor MCP del proyecto. Claude lee la imagen con `ver_captura`, manda las cuotas a `evaluar_captura` (las evalúa el mismo modelo que `evaluar_cuota`) y guarda un resumen. Ver [ADR 0005](adr/0005-capturas-con-ia.md).
 
+**App de escritorio** (`escritorio/`, `src/apuestas/escritorio/`; [ADR 0012](adr/0012-app-de-escritorio.md), [cómo se usa](escritorio.md)): la ventana (Tauri, Rust) lanza un solo proceso de Python, `apuestas escritorio`, que abre su propio PostgreSQL, lo migra (con copia antes), sirve la API y el panel como archivos fijos en la misma dirección y lleva el worker en un hilo. Escribe `LISTO <url>` o `ERROR <mensaje>` y termina al cerrarse su entrada estándar, lo que también pasa si la ventana muere. `escritorio/api.py` solo atiende peticiones cuyo `Host` y `Origin` son los de su panel; `is_local` no cambia.
+
 ## Flujo diario (hora de Lima)
 
 1. **05:30**: resultados de ayer (FotMob, football-data), detalles de partidos jugados, fusión de equipos duplicados, liquidación de picks y apuestas, reentrenamiento (`var/models/latest.json`).

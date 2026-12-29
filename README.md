@@ -53,6 +53,8 @@ scripts/install-services.sh --with-web   # Linux and Windows with WSL: database,
 scripts/arrancar.sh                      # macOS and Windows without WSL: everything in that terminal; Ctrl+C stops it
 ```
 
+There is also a desktop app for Fedora, on trial and not published yet: [docs/escritorio.md](docs/escritorio.md).
+
 ## Daily use
 
 The command-line interface speaks Spanish (`apuestas` means "bets"):

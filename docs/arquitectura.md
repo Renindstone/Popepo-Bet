@@ -59,6 +59,8 @@ The dashboard reads it with `GET /picks/{pick_id}/review` (`verdict.for_user`), 
 
 **Odds screenshots** (`services/captures.py`, `services/capture_engines.py`): the dashboard uploads the image to the API. An API thread launches Claude Code (`claude -p`), isolated and with the project's MCP server. Claude reads the image with `ver_captura`, sends the odds to `evaluar_captura` (evaluated by the same model as `evaluar_cuota`) and saves a summary. See [ADR 0005](adr/0005-capturas-con-ia.md).
 
+**Desktop app** (`escritorio/`, `src/apuestas/escritorio/`; [ADR 0012](adr/0012-app-de-escritorio.md), [how to use it](escritorio.md)): the window (Tauri, Rust) starts a single Python process, `apuestas escritorio`, which opens its own PostgreSQL, migrates it (copying it first), serves the API and the dashboard as static files on the same address, and runs the worker in a thread. It prints `LISTO <url>` or `ERROR <message>` and stops when its standard input closes, which also happens if the window dies. `escritorio/api.py` only answers requests whose `Host` and `Origin` are its own dashboard; `is_local` doesn't change.
+
 ## Daily flow (Lima time)
 
 1. **05:30**: yesterday's results (FotMob, football-data), details of played matches, merging of duplicate teams, settlement of picks and bets, retraining (`var/models/latest.json`).

@@ -53,6 +53,8 @@ scripts/install-services.sh --with-web   # Linux y Windows: BD, worker, API y pa
 scripts/arrancar.sh                      # Mac: todo en esa terminal; Ctrl+C lo para
 ```
 
+También hay una app de escritorio para Fedora, en prueba y sin publicar: [docs/escritorio.md](docs/es/escritorio.md).
+
 ## Uso diario
 
 | Comando | Para qué |
