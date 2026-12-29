@@ -7,7 +7,7 @@ Popepo-Bet in a window, with an icon next to the clock and no terminal. For now 
 ## Use it
 
 1. Double-click the `.rpm` and press **Install** (it asks for your password). Fedora also installs PostgreSQL and Python if they're missing.
-2. Open **Popepo-Bet** from the applications menu. The first time it downloads the last seasons from football-data and trains the model: about three minutes.
+2. Open **Popepo-Bet** from the applications menu. The first time it downloads the last seasons from football-data and trains the model: about five minutes.
 3. Optional: paste your free BSD and OddsPapi keys, on that same screen or later in **Data**. They're checked before being saved and never shown again.
 
 Closing the window with the X leaves the app downloading in the background. To close it completely, click its icon next to the clock and choose **Salir** (Quit). From a terminal, `popepo-bet --salir` does the same. GNOME needs the AppIndicator extension to show the icon; without it, opening Popepo-Bet again brings the window back.
