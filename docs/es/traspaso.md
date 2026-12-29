@@ -30,6 +30,7 @@ es el índice. Actualízala al cambiar de PC o de sistema.
 | 12-11 | **UEFA Nations League** (selecciones): datos y análisis, sin apuesta del día ni mercados de jugador | `AGENTS.md` («Conceptos que se confunden»), `docs/modelos.md` sección 7 |
 | 14-11 | Medidos otros índices de calidad del once: la nota y el xG+xA recientes no aportan; los titulares habituales rozan su margen y **no entran** (el dueño decidió esperar al final de la temporada) | `docs/modelos.md` sección 7, `experimentos/validacion/calidad_once.py` |
 | 15-11 | **La PC pasó a Windows 11, sin WSL.** Restaurada la copia del 15-11 (27.791 partidos, 1,08 M de cuotas, 461 apuestas guardadas), el modelo y la caché. `db.sh`, `instalar.sh` y `arrancar.sh` funcionan en Git Bash; se arranca con `scripts/arrancar.sh` (nada arranca solo al encender) | `docs/instalacion.md` («Windows sin WSL»), `docs/estado.md` |
+| 29-12 | **La PC volvió a Fedora (45).** Restaurada la copia del 17-12 (30.220 partidos, 1,1 M de cuotas); lo guardado en la base entre el 17-12 y el 23-12 no tenía copia. Los scripts venían de Windows con finales de línea CRLF y se pasaron a LF. Servicios de systemd activos, sin `enable-linger` | `docs/instalacion.md` |
 
 ## Lo que el dueño preguntó y la respuesta corta (14-11)
 

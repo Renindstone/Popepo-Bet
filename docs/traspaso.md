@@ -30,6 +30,7 @@ the index. Update it when changing PC or operating system.
 | 12-11 | **UEFA Nations League** (national teams): data and analysis, no bet of the day and no player markets | `AGENTS.md` ("Conceptos que se confunden"), `docs/modelos.md` section 7 |
 | 14-11 | Other XI quality indices measured: recent rating and xG+xA add nothing; the usual starters graze their margin and **don't go in** (the owner decided to wait until the end of the season) | `docs/modelos.md` section 7, `experimentos/validacion/calidad_once.py` |
 | 15-11 | **The PC moved to Windows 11, without WSL.** The 15-11 backup restored (27,791 matches, 1.08 M odds, 461 saved bets), plus the model and the cache. `db.sh`, `instalar.sh` and `arrancar.sh` work in Git Bash; it's started with `scripts/arrancar.sh` (nothing starts by itself at boot) | `docs/instalacion.md` ("Windows without WSL"), `docs/estado.md` |
+| 29-12 | **The PC went back to Fedora (45).** Restored the 17-12 dump (30,220 matches, 1.1M odds); what the database saved between 17-12 and 23-12 had no backup. The scripts came from Windows with CRLF line endings and were converted to LF. systemd services running, without `enable-linger` | `docs/instalacion.md` |
 
 ## What the owner asked and the short answer (14-11)
 
