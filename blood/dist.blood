@@ -1,0 +1,183 @@
+/// Distribuciones de conteo y probabilidades de mercados (src/apuestas/models/distributions.py).
+namespace apuestas.dist
+
+pub const MAX_GOALS: u64 = 10
+
+/// Probabilidad de cada entero desde `lo`: `p[i]` es la de `lo + i`.
+pub struct Pmf {
+    pub lo: i64,
+    pub p: Vec<f64>,
+}
+
+/// Matriz cuadrada `n × n` por filas: `P[i, j]` = local `i`, visitante `j`.
+pub struct Matrix {
+    pub n: u64,
+    pub p: Vec<f64>,
+}
+
+pub fn Matrix.at(m: Matrix, i: u64, j: u64) -> f64 { m.p[i * m.n + j] }
+
+priv fn normalize(mut p: Vec<f64>) {
+    let total: f64 = 0.0
+    for x in p { total += x }
+    for i in 0..p.len() { p[i] = p[i] / total }
+}
+
+/// Poisson sin normalizar, de 0 a `max_k`, por recurrencia.
+pub fn poisson(mean: f64, max_k: u64) -> Vec<f64> {
+    let out: Vec<f64> = Vec.with_capacity<f64>(max_k + 1)
+    let v: f64 = std.f64.exp(0.0 - mean)
+    for k in 0..max_k + 1 {
+        out.push(v)
+        v = v * mean / (k + 1).to_f64()
+    }
+    out
+}
+
+/// Poisson (dispersion = 0) o binomial negativa (Var = m + alfa m²), normalizada.
+pub fn count_pmf(mean_in: f64, dispersion: f64, max_k: Option<u64>) -> Vec<f64> {
+    let mean: f64 = if mean_in > 0.000001 { mean_in } else { 0.000001 }
+    let top: u64 = max_k ?? (mean + 10.0 * std.f64.sqrt(mean * (1.0 + dispersion * mean)) + 10.0).to_u64()
+    if dispersion <= 0.000001 {
+        let out = poisson(mean, top)
+        normalize(mut out)
+        return out
+    }
+    let r: f64 = 1.0 / dispersion
+    let q: f64 = mean / (r + mean)
+    let out: Vec<f64> = Vec.with_capacity<f64>(top + 1)
+    let v: f64 = std.f64.exp(0.0 - r * std.f64.log1p(mean / r))
+    for k in 0..top + 1 {
+        out.push(v)
+        v = v * (k.to_f64() + r) / (k + 1).to_f64() * q
+    }
+    normalize(mut out)
+    out
+}
+
+/// Matriz de marcadores con la corrección Dixon-Coles para los marcadores bajos.
+pub fn dixon_coles(lh: f64, la: f64, rho: f64, max_goals: u64) -> Matrix {
+    let ph = poisson(lh, max_goals)
+    let pa = poisson(la, max_goals)
+    let n: u64 = max_goals + 1
+    let p: Vec<f64> = Vec.with_capacity<f64>(n * n)
+    for i in 0..n {
+        for j in 0..n { p.push(ph[i] * pa[j]) }
+    }
+    p[0] = p[0] * (1.0 - lh * la * rho)
+    p[1] = p[1] * (1.0 + lh * rho)
+    p[n] = p[n] * (1.0 + la * rho)
+    p[n + 1] = p[n + 1] * (1.0 - rho)
+    for i in 0..p.len() { if p[i] < 0.0 { p[i] = 0.0 } }
+    normalize(mut p)
+    Matrix { n, p: move p }
+}
+
+pub fn Matrix.total(m: Matrix) -> Pmf {
+    let p: Vec<f64> = Vec.filled(2 * m.n - 1, 0.0)
+    for i in 0..m.n { for j in 0..m.n { p[i + j] = p[i + j] + m.at(i, j) } }
+    Pmf { lo: 0, p: move p }
+}
+
+/// Diferencia local − visitante.
+pub fn Matrix.diff(m: Matrix) -> Pmf {
+    let p: Vec<f64> = Vec.filled(2 * m.n - 1, 0.0)
+    for i in 0..m.n {
+        for j in 0..m.n {
+            let k: u64 = i + m.n - 1 - j
+            p[k] = p[k] + m.at(i, j)
+        }
+    }
+    Pmf { lo: 1 - m.n.to_i64(), p: move p }
+}
+
+pub fn convolve(a: Vec<f64>, b: Vec<f64>) -> Vec<f64> {
+    let out: Vec<f64> = Vec.filled(a.len() + b.len() - 1, 0.0)
+    for i in 0..a.len() { for j in 0..b.len() { out[i + j] = out[i + j] + a[i] * b[j] } }
+    out
+}
+
+/// Total de un conteo de los dos equipos; con `total_dispersion`, la dispersión propia del total.
+pub fn count_total(mh: f64, ma: f64, dispersion: f64, total_dispersion: Option<f64>) -> Vec<f64> {
+    match total_dispersion {
+        .Some(t) => count_pmf(mh + ma, t, .None)
+        .None => convolve(count_pmf(mh, dispersion, .None), count_pmf(ma, dispersion, .None))
+    }
+}
+
+/// Dispersión de cada equipo para la diferencia, con la correlación que implica la del total.
+pub fn count_diff_dispersion(mh: f64, ma: f64, dispersion: f64, total_dispersion: f64) -> f64 {
+    let m2: f64 = mh * mh + ma * ma
+    let s: f64 = mh + ma
+    let v: f64 = 2.0 * (s + dispersion * m2) - (s + total_dispersion * s * s)
+    let d: f64 = (v - s) / m2
+    if d > 0.0 { d } else { 0.0 }
+}
+
+/// Resultado de una apuesta, con las medias de las líneas asiáticas de cuarto.
+@derive(Copy)
+pub struct Outcome {
+    pub win: f64 = 0.0,
+    pub half_win: f64 = 0.0,
+    pub push: f64 = 0.0,
+    pub half_loss: f64 = 0.0,
+    pub loss: f64 = 0.0,
+}
+
+pub fn Outcome.ev(o: Outcome, odds: f64) -> f64 {
+    o.win * (odds - 1.0) + o.half_win * (odds - 1.0) / 2.0 - o.half_loss / 2.0 - o.loss
+}
+
+/// Cuota con valor esperado 0; `None` si no se puede ganar.
+pub fn Outcome.fair_odds(o: Outcome) -> Option<f64> {
+    let gain: f64 = o.win + o.half_win / 2.0
+    if gain <= 0.0 { return .None }
+    .Some(1.0 + (o.loss + o.half_loss / 2.0) / gain)
+}
+
+pub fn Outcome.effective_prob(o: Outcome) -> f64 {
+    match o.fair_odds() { .Some(f) => 1.0 / f, .None => 0.0 }
+}
+
+pub fn Outcome.decided(o: Outcome) -> f64 {
+    let d: f64 = 1.0 - o.push - (o.half_win + o.half_loss) / 2.0
+    if d > 0.000000001 { d } else { 0.000000001 }
+}
+
+priv fn sign(x: f64) -> i64 {
+    if x > 0.000000001 { 1 } else if x < -0.000000001 { -1 } else { 0 }
+}
+
+/// Línea de cuarto (2.25, −0.75): se parte en dos medias apuestas.
+priv fn is_quarter(line: f64) -> bool {
+    let x: f64 = line * 4.0
+    let frac: f64 = x - 2.0 * std.f64.floor(x / 2.0)
+    std.f64.abs(frac - 1.0) < 0.000001
+}
+
+/// Apostar a que `valor + line > 0`; con `flip`, a que `−valor + line > 0`.
+pub fn line_outcome(pmf: Pmf, line: f64, flip: bool) -> Outcome {
+    let out: Outcome = Outcome {}
+    let quarter = is_quarter(line)
+    for i in 0..pmf.p.len() {
+        let p: f64 = pmf.p[i]
+        let v: f64 = (pmf.lo + i.to_i64()).to_f64()
+        let d: f64 = if flip { 0.0 - v } else { v }
+        let s: i64 = if quarter { sign(d + line - 0.25) + sign(d + line + 0.25) } else { 2 * sign(d + line) }
+        if s == 2 { out.win += p }
+        else if s == 1 { out.half_win += p }
+        else if s == 0 { out.push += p }
+        else if s == -1 { out.half_loss += p }
+        else { out.loss += p }
+    }
+    out
+}
+
+pub fn over(total: Pmf, line: f64) -> Outcome { line_outcome(total, 0.0 - line, false) }
+
+pub fn under(total: Pmf, line: f64) -> Outcome { line_outcome(total, line, true) }
+
+pub fn prob_outcome(p_in: f64) -> Outcome {
+    let p: f64 = if p_in < 0.0 { 0.0 } else if p_in > 1.0 { 1.0 } else { p_in }
+    Outcome { win: p, loss: 1.0 - p }
+}

@@ -1,0 +1,72 @@
+/// Compara con Python: lee los partidos y cuotas que escribe `paridad.py` y escribe los resultados de Blood.
+namespace apuestas.paridad
+
+priv fn num(s: str) -> f64 { std.num.parse_f64(s) ?? 0.0 }
+
+priv fn ent(s: str) -> i64 { std.num.parse_i64(s) ?? 0 }
+
+priv fn read_obs(text: str) -> Vec<apuestas.ratings.Obs> {
+    let out: Vec<apuestas.ratings.Obs> = []
+    for l in text.lines() {
+        let c = l.split("\t")
+        if c.len() < 9 { continue }
+        out.push(apuestas.ratings.Obs {
+            home: ent(c[0]), away: ent(c[1]), day: ent(c[2]), y_home: num(c[3]), y_away: num(c[4]),
+            neutral: c[5] == "1", weight: num(c[6]), market: c[7] == "1", comp: c[8].clone(),
+        })
+    }
+    out
+}
+
+priv fn dump(name: str, m: apuestas.ratings.Model, mut out: str) {
+    out.push("$name\tmu\t${m.mu}\n$name\thome\t${m.home_adv}\n$name\tdisp\t${m.dispersion}\n")
+    if m.strength_coef is .Some(b) { out.push("$name\tba\t${b.0}\n$name\tbd\t${b.1}\n") }
+    for t in m.teams {
+        out.push("$name\tatt$t\t${m.attack.lookup(t) ?? 0.0}\n$name\tdef$t\t${m.defence.lookup(t) ?? 0.0}\n")
+        out.push("$name\tn$t\t${m.n_matches.lookup(t) ?? 0.0}\n")
+        if m.market_matches.lookup(t) is .Some(k) { out.push("$name\tmk$t\t$k\n") }
+    }
+    m.home_by_comp.for_each({ k, v => out.push("$name\tcomp$k\t$v\n") })
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed, apuestas.ratings.NoMatches } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let dir = args[0].clone()
+        let as_of: i64 = ent(args[1])
+        let out: str = ""
+        let goals = apuestas.ratings.fit(read_obs(std.sys.Fs.read_text("$dir/goals.tsv")?), as_of, apuestas.ratings.Options {
+            strength: Map.new<i64, f64>(), market_half_life: .Some(14.0), home_l2: .Some(1000.0),
+        })?
+        dump("goals", goals, mut out)
+        let strength: Map<i64, f64> = Map.new<i64, f64>()
+        for t in goals.teams { strength.insert(t, (goals.attack.lookup(t) ?? 0.0) + (goals.defence.lookup(t) ?? 0.0)) }
+        let corners = apuestas.ratings.fit(read_obs(std.sys.Fs.read_text("$dir/corners.tsv")?), as_of, apuestas.ratings.Options {
+            strength: move strength, prior_matches: .Some(20.0),
+        })?
+        dump("corners", corners, mut out)
+        for l in std.sys.Fs.read_text("$dir/odds.tsv")?.lines() {
+            let c = l.split("\t")
+            if c.len() < 5 { continue }
+            let po: Option<f64> = if c[4] == "nan" { .None } else { .Some(num(c[4])) }
+            let r = apuestas.market.implied_goals(num(c[1]), num(c[2]), num(c[3]), po, apuestas.market.MARKET_RHO)
+            out.push("odds\th${c[0]}\t${r.home}\nodds\ta${c[0]}\t${r.away}\nodds\te${c[0]}\t${r.rmse}\n")
+        }
+        for l in std.sys.Fs.read_text("$dir/lines.tsv")?.lines() {
+            let c = l.split("\t")
+            if c.len() < 6 { continue }
+            let m = apuestas.dist.dixon_coles(num(c[1]), num(c[2]), num(c[3]), 10)
+            let line: f64 = num(c[4])
+            let cnt = apuestas.dist.Pmf { lo: 0, p: apuestas.dist.count_total(num(c[1]) * 4.0, num(c[2]) * 4.0, num(c[5]), .None) }
+            let rs: [apuestas.dist.Outcome; 4] = [
+                apuestas.dist.line_outcome(m.diff(), line, false), apuestas.dist.over(m.total(), line),
+                apuestas.dist.under(m.total(), line), apuestas.dist.over(cnt, line + 8.0),
+            ]
+            for i in 0..4 {
+                let o = rs[i]
+                out.push("lines\t${c[0]}_${i}win\t${o.win}\nlines\t${c[0]}_${i}hw\t${o.half_win}\nlines\t${c[0]}_${i}push\t${o.push}\nlines\t${c[0]}_${i}hl\t${o.half_loss}\nlines\t${c[0]}_${i}ev\t${o.ev(1.9)}\n")
+            }
+        }
+        std.sys.write_text("$dir/blood.tsv", out)?
+    }
+}

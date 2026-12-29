@@ -1,0 +1,46 @@
+namespace apuestas
+
+@derive(sql.Row)
+pub struct Fila {
+    pub id: i64,
+    pub estado: str,
+    pub local: str,
+}
+
+pub fn contar() -> i64 needs { sql.Db } fails { sql.Error } {
+    sql"SELECT count(*) FROM match".scalar<i64>()?
+}
+
+pub layer App.Api: http.App needs { sql.Db } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(.Get, "/health", 1)?
+        b.add(.Get, "/count", 2)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(answer) { return answer }
+        match req.route_id {
+            1 => http.Response.text(200, "ok\n")
+            _ => {
+                let r = try contar()
+                match r {
+                    .Ok(n) => http.Response.text(200, "$n\n")
+                    .Err(_) => http.Response.text(500, "error de base de datos\n")
+                }
+            }
+        }
+    }
+}
+
+pub fn main() fails { std.sys.IoError, http.RouteConflict, sql.Error } {
+    provide { std.sys.Host } {
+        let url = std.sys.Env.var("APUESTAS_BLOOD_DB") ?? ""
+        let pool = sql.pg.Pool.open_url(url)?
+        defer pool.close()
+        provide { sql.pg.Pooled(pool), App.Api } {
+            let filas = sql"SELECT m.id, m.status AS estado, t.name AS local FROM match m JOIN team t ON t.id = m.home_team_id ORDER BY m.id LIMIT 3".query_as<Fila>()?
+            for f in filas { std.sys.Stdio.eprintln("${f.id} ${f.estado} ${f.local}") }
+            http.serve(8100)?
+        }
+    }
+}

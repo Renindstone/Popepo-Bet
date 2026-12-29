@@ -1,0 +1,17 @@
+Package {
+    name: "apuestas"
+    version: "0.12.0"
+    entry: "apuestas.main"
+    toolchain: "0.0.26"
+    deps: [
+        Dep { name: "sql", source: .Blood, caps: [.Clock] }
+        Dep { name: "sql.pg", source: .Blood, caps: [.Clock, .Fs, .Net, .Random] }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+    grants: [
+        Grant { via: ["sql.pg", "pg"], caps: [.Clock, .Fs, .Net, .Random] }
+        Grant { via: ["sql.pg", "tls"], caps: [.Fs] }
+        Grant { via: ["sql.pg", "pg", "tls.io"], caps: [.Fs, .Net] }
+        Grant { via: ["http", "schedule"], caps: [.Clock] }
+    ]
+}

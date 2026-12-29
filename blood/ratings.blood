@@ -1,0 +1,311 @@
+/// Fuerza de ataque y defensa de los equipos (src/apuestas/models/ratings.py):
+/// log E[local] = mu + casa + ataque[local] − defensa[visitante]; log E[visitante] = mu + ataque[visitante] − defensa[local].
+namespace apuestas.ratings
+
+pub const MARKET_COVERAGE_DAYS: i64 = 365
+
+/// Un partido observado. `day` son días desde 1970; `comp` vacía = sin competición.
+pub struct Obs {
+    pub home: i64,
+    pub away: i64,
+    pub day: i64,
+    pub y_home: f64,
+    pub y_away: f64,
+    pub neutral: bool = false,
+    pub weight: f64 = 1.0,
+    pub market: bool = false,
+    pub comp: str = "",
+}
+
+pub struct Options {
+    pub half_life: f64 = 240.0,
+    pub l2: f64 = 2.0,
+    pub max_age: i64 = 1100,
+    pub market_half_life: Option<f64> = .None,
+    /// Contracción en partidos «promedio», en lugar de `l2`.
+    pub prior_matches: Option<f64> = .None,
+    /// Fuerza de referencia por equipo; vacía = ninguna.
+    pub strength: Map<i64, f64>,
+    /// L2 de la ventaja local propia de cada competición; `None` = una para todas.
+    pub home_l2: Option<f64> = .None,
+}
+
+pub struct Model {
+    pub teams: Vec<i64>,
+    pub mu: f64,
+    pub home_adv: f64,
+    pub attack: Map<i64, f64>,
+    pub defence: Map<i64, f64>,
+    pub dispersion: f64,
+    pub n_matches: Map<i64, f64>,
+    pub market_matches: Map<i64, i64>,
+    pub strength_coef: Option<(f64, f64)>,
+    pub home_by_comp: Map<str, f64>,
+}
+
+pub struct NoMatches {}
+
+/// Datos del ajuste ya indexados.
+priv struct Problem {
+    n: u64,
+    nc: u64,
+    hi: Vec<u64>,
+    ai: Vec<u64>,
+    ci: Vec<u64>,
+    yh: Vec<f64>,
+    ya: Vec<f64>,
+    hm: Vec<f64>,
+    w: Vec<f64>,
+    xs: Vec<f64>,
+    l2: f64,
+    home_l2: f64,
+}
+
+/// Orden de los parámetros: mu, casa, ataque[n], defensa[n], casa por competición[nc], b de ataque, b de defensa.
+priv fn etas(p: Problem, t: Vec<f64>, k: u64) -> (f64, f64) {
+    let h: u64 = p.hi[k]
+    let a: u64 = p.ai[k]
+    let last: u64 = t.len() - 1
+    let ba: f64 = t[last - 1]
+    let bd: f64 = t[last]
+    let casa: f64 = if p.ci[k] < p.nc { t[1] + t[2 + 2 * p.n + p.ci[k]] } else { t[1] }
+    let att_h: f64 = t[2 + h] + ba * p.xs[h]
+    let att_a: f64 = t[2 + a] + ba * p.xs[a]
+    let def_h: f64 = t[2 + p.n + h] + bd * p.xs[h]
+    let def_a: f64 = t[2 + p.n + a] + bd * p.xs[a]
+    (t[0] + casa * p.hm[k] + att_h - def_a, t[0] + att_a - def_h)
+}
+
+/// Verosimilitud negativa con su gradiente en `g`.
+priv fn objective(p: Problem, t: Vec<f64>, mut g: Vec<f64>) -> f64 {
+    let n: u64 = p.n
+    for i in 0..g.len() { g[i] = 0.0 }
+    let f: f64 = 0.0
+    for k in 0..p.hi.len() {
+        let e = etas(p, t, k)
+        let lh: f64 = std.f64.exp(e.0)
+        let la: f64 = std.f64.exp(e.1)
+        let w: f64 = p.w[k]
+        f += w * (lh - p.yh[k] * e.0) + w * (la - p.ya[k] * e.1)
+        let rh: f64 = w * (lh - p.yh[k])
+        let ra: f64 = w * (la - p.ya[k])
+        let h: u64 = p.hi[k]
+        let a: u64 = p.ai[k]
+        g[0] = g[0] + rh + ra
+        g[1] = g[1] + rh * p.hm[k]
+        g[2 + h] = g[2 + h] + rh
+        g[2 + a] = g[2 + a] + ra
+        g[2 + n + a] = g[2 + n + a] - rh
+        g[2 + n + h] = g[2 + n + h] - ra
+        if p.ci[k] < p.nc {
+            let c: u64 = 2 + 2 * n + p.ci[k]
+            g[c] = g[c] + rh * p.hm[k]
+        }
+    }
+    let last: u64 = t.len() - 1
+    for i in 0..n {
+        g[last - 1] = g[last - 1] + g[2 + i] * p.xs[i]
+        g[last] = g[last] + g[2 + n + i] * p.xs[i]
+    }
+    for i in 0..2 * n {
+        let v: f64 = t[2 + i]
+        f += 0.5 * p.l2 * v * v
+        g[2 + i] = g[2 + i] + p.l2 * v
+    }
+    for c in 0..p.nc {
+        let v: f64 = t[2 + 2 * n + c]
+        f += 0.5 * p.home_l2 * v * v
+        g[2 + 2 * n + c] = g[2 + 2 * n + c] + p.home_l2 * v
+    }
+    f
+}
+
+priv fn dot(a: Vec<f64>, b: Vec<f64>) -> f64 {
+    let s: f64 = 0.0
+    for i in 0..a.len() { s += a[i] * b[i] }
+    s
+}
+
+priv fn max_abs(a: Vec<f64>) -> f64 {
+    let m: f64 = 0.0
+    for x in a { if std.f64.abs(x) > m { m = std.f64.abs(x) } }
+    m
+}
+
+const MEMORY: u64 = 12
+
+/// L-BFGS con retroceso de Armijo. La función es convexa, así que el mínimo es único.
+priv fn minimize(p: Problem, move x: Vec<f64>) -> Vec<f64> {
+    let dim: u64 = x.len()
+    let g: Vec<f64> = Vec.filled(dim, 0.0)
+    let f: f64 = objective(p, x, mut g)
+    let ss: Vec<Vec<f64>> = []
+    let ys: Vec<Vec<f64>> = []
+    let nx: Vec<f64> = Vec.filled(dim, 0.0)
+    let ng: Vec<f64> = Vec.filled(dim, 0.0)
+    for _ in 0..2000 {
+        let d: Vec<f64> = g.clone()
+        let m: u64 = ss.len()
+        let al: Vec<f64> = Vec.filled(m, 0.0)
+        for r in 0..m {
+            let k: u64 = m - 1 - r
+            al[k] = dot(ss[k], d) / dot(ss[k], ys[k])
+            for i in 0..dim { d[i] = d[i] - al[k] * ys[k][i] }
+        }
+        let scale: f64 = if m > 0 { dot(ss[m - 1], ys[m - 1]) / dot(ys[m - 1], ys[m - 1]) } else { 1.0 / std.f64.sqrt(dot(g, g) + 0.000000001) }
+        for i in 0..dim { d[i] = d[i] * scale }
+        for k in 0..m {
+            let be: f64 = dot(ys[k], d) / dot(ss[k], ys[k])
+            for i in 0..dim { d[i] = d[i] + ss[k][i] * (al[k] - be) }
+        }
+        let slope: f64 = dot(g, d)
+        if slope <= 0.0000000001 { break }
+        let step: f64 = 1.0
+        let nf: f64 = f
+        let ok = false
+        for _ in 0..50 {
+            for i in 0..dim { nx[i] = x[i] - step * d[i] }
+            nf = objective(p, nx, mut ng)
+            if nf <= f - 0.0001 * step * slope { ok = true; break }
+            step = step * 0.5
+        }
+        if !ok { break }
+        let sv: Vec<f64> = Vec.filled(dim, 0.0)
+        let yv: Vec<f64> = Vec.filled(dim, 0.0)
+        for i in 0..dim {
+            sv[i] = nx[i] - x[i]
+            yv[i] = ng[i] - g[i]
+            x[i] = nx[i]
+            g[i] = ng[i]
+        }
+        let gain: f64 = f - nf
+        f = nf
+        // El óptimo se da por bueno cuando ni la función ni el gradiente dan para más con decimales de 64 bits
+        if gain <= 0.0000000000001 * std.f64.abs(f) || max_abs(g) < 0.00001 { break }
+        if dot(sv, yv) > 0.0000000000001 {
+            if ss.len() == MEMORY {
+                let _ = ss.remove(0) ?? []
+                let _ = ys.remove(0) ?? []
+            }
+            ss.push(move sv)
+            ys.push(move yv)
+        }
+    }
+    x
+}
+
+pub fn half_weight(age: f64, half_life: f64) -> f64 {
+    std.f64.pow(0.5, (if age > 0.0 { age } else { 0.0 }) / half_life)
+}
+
+pub fn fit(all: Vec<Obs>, as_of: i64, o: Options) -> Model fails { NoMatches } {
+    let ids: Vec<i64> = []
+    let seen: Set<i64> = Set.new<i64>()
+    let codes: Vec<str> = []
+    let used: Vec<u64> = []
+    for k in 0..all.len() {
+        let age: i64 = as_of - all[k].day
+        if age < 0 || age > o.max_age { continue }
+        used.push(k)
+        if seen.insert(all[k].home) { ids.push(all[k].home) }
+        if seen.insert(all[k].away) { ids.push(all[k].away) }
+        if o.home_l2.is_some() && !all[k].comp.is_empty() && !codes.contains(all[k].comp) { codes.push(all[k].comp.clone()) }
+    }
+    if used.is_empty() { fail NoMatches {} }
+    ids.sort()
+    codes.sort()
+    let idx: Map<i64, u64> = Map.new<i64, u64>()
+    for i in 0..ids.len() { idx.insert(ids[i], i) }
+    let n: u64 = ids.len()
+    let nc: u64 = codes.len()
+
+    let known: f64 = 0.0
+    let sum: f64 = 0.0
+    for t in ids { if o.strength.lookup(t) is .Some(v) { known += 1.0; sum += v } }
+    let center: f64 = if known > 0.0 { sum / known } else { 0.0 }
+    let p = Problem {
+        n, nc, hi: [], ai: [], ci: [], yh: [], ya: [], hm: [], w: [], xs: [],
+        l2: o.l2, home_l2: o.home_l2 ?? 0.0,
+    }
+    for t in ids { p.xs.push(match o.strength.lookup(t) { .Some(v) => v - center, .None => 0.0 }) }
+    let real: Vec<bool> = []
+    let has_market = false
+    let sw: f64 = 0.0
+    let sy: f64 = 0.0
+    for k in used {
+        let .Some(m) = all.get_view(k) else { continue }
+        let c: u64 = nc
+        for j in 0..nc { if codes[j] == m.comp { c = j } }
+        let age: f64 = (as_of - m.day).to_f64()
+        let hl: f64 = if m.market { o.market_half_life ?? o.half_life } else { o.half_life }
+        let w: f64 = half_weight(age, hl) * m.weight
+        p.hi.push(idx.lookup(m.home) ?? 0)
+        p.ai.push(idx.lookup(m.away) ?? 0)
+        p.ci.push(c)
+        p.yh.push(m.y_home)
+        p.ya.push(m.y_away)
+        p.hm.push(if m.neutral { 0.0 } else { 1.0 })
+        p.w.push(w)
+        real.push(!m.market)
+        if m.market { has_market = true }
+        sw += 2.0 * w
+        sy += w * (m.y_home + m.y_away)
+    }
+    let mean: f64 = if sy / sw > 0.001 { sy / sw } else { 0.001 }
+    if o.prior_matches is .Some(k) { p.l2 = k * mean }
+    let x0: Vec<f64> = Vec.filled(4 + 2 * n + nc, 0.0)
+    x0[0] = std.f64.ln(mean)
+    x0[1] = 0.1
+    let t = minimize(p, move x0)
+
+    let num: f64 = 0.0
+    let den: f64 = 0.0
+    let counts: Vec<f64> = Vec.filled(n, 0.0)
+    let mk: Vec<i64> = Vec.filled(n, 0)
+    for k in 0..p.hi.len() {
+        let h: u64 = p.hi[k]
+        let a: u64 = p.ai[k]
+        if real[k] {
+            let e = etas(p, t, k)
+            let lh: f64 = std.f64.exp(e.0)
+            let la: f64 = std.f64.exp(e.1)
+            let dh: f64 = p.yh[k] - lh
+            let da: f64 = p.ya[k] - la
+            num += p.w[k] * (dh * dh - lh + da * da - la)
+            den += p.w[k] * (lh * lh + la * la)
+            counts[h] = counts[h] + p.w[k]
+            counts[a] = counts[a] + p.w[k]
+        } else if as_of - all[used[k]].day <= MARKET_COVERAGE_DAYS {
+            mk[h] = mk[h] + 1
+            mk[a] = mk[a] + 1
+        }
+    }
+    let alpha: f64 = num / (if den > 0.000000001 { den } else { 0.000000001 })
+    let last: u64 = t.len() - 1
+    let out = Model {
+        teams: ids.clone(), mu: t[0], home_adv: t[1],
+        attack: Map.new<i64, f64>(), defence: Map.new<i64, f64>(),
+        dispersion: if alpha > 0.0 { alpha } else { 0.0 },
+        n_matches: Map.new<i64, f64>(), market_matches: Map.new<i64, i64>(),
+        strength_coef: if known > 0.0 { .Some((t[last - 1], t[last])) } else { .None },
+        home_by_comp: Map.new<str, f64>(),
+    }
+    for i in 0..n {
+        out.attack.insert(ids[i], t[2 + i] + t[last - 1] * p.xs[i])
+        out.defence.insert(ids[i], t[2 + n + i] + t[last] * p.xs[i])
+        out.n_matches.insert(ids[i], counts[i])
+        if has_market { out.market_matches.insert(ids[i], mk[i]) }
+    }
+    for c in 0..nc { out.home_by_comp.insert(codes[c].clone(), t[2 + 2 * n + c]) }
+    out
+}
+
+/// Medias (local, visitante); un equipo desconocido vale 0.
+pub fn Model.expected(m: Model, home: i64, away: i64, neutral: bool, comp: str) -> (f64, f64) {
+    let ah: f64 = m.attack.lookup(home) ?? 0.0
+    let aa: f64 = m.attack.lookup(away) ?? 0.0
+    let dh: f64 = m.defence.lookup(home) ?? 0.0
+    let da: f64 = m.defence.lookup(away) ?? 0.0
+    let h: f64 = if neutral { 0.0 } else { m.home_adv + (m.home_by_comp.lookup(comp) ?? 0.0) }
+    (std.f64.exp(m.mu + h + ah - da), std.f64.exp(m.mu + aa - dh))
+}

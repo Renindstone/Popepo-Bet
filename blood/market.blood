@@ -1,0 +1,76 @@
+/// Goles esperados implícitos en las cuotas de cierre (src/apuestas/models/market.py).
+namespace apuestas.market
+
+pub const MARKET_RHO: f64 = -0.05
+
+@derive(Copy)
+pub struct Probs {
+    pub home: f64,
+    pub draw: f64,
+    pub away: f64,
+    pub over25: f64,
+}
+
+pub fn probs(lh: f64, la: f64, rho: f64) -> Probs {
+    let m = apuestas.dist.dixon_coles(lh, la, rho, apuestas.dist.MAX_GOALS)
+    let r: Probs = Probs { home: 0.0, draw: 0.0, away: 0.0, over25: 0.0 }
+    for i in 0..m.n {
+        for j in 0..m.n {
+            let p: f64 = m.at(i, j)
+            if i > j { r.home += p } else if i == j { r.draw += p } else { r.away += p }
+            if i + j >= 3 { r.over25 += p }
+        }
+    }
+    r
+}
+
+@derive(Copy)
+pub struct Implied {
+    pub home: f64,
+    pub away: f64,
+    pub rmse: f64,
+}
+
+priv fn clip(x: f64, lo: f64, hi: f64) -> f64 { if x < lo { lo } else if x > hi { hi } else { x } }
+
+/// Medias que mejor reproducen el 1X2 y P(más de 2.5), por Gauss-Newton; sin más/menos, solo el 1X2.
+pub fn implied_goals(ph: f64, pd: f64, pa: f64, p_over: Option<f64>, rho: f64) -> Implied {
+    let w: f64 = if p_over.is_some() { 1.0 } else { 0.0 }
+    let po: f64 = p_over ?? 0.0
+    let x: f64 = std.f64.ln(1.45)
+    let y: f64 = std.f64.ln(1.15)
+    let eps: f64 = 0.00001
+    let lo: f64 = std.f64.ln(0.05)
+    let hi: f64 = std.f64.ln(6.0)
+    for _ in 0..40 {
+        let b = probs(std.f64.exp(x), std.f64.exp(y), rho)
+        let bx = probs(std.f64.exp(x + eps), std.f64.exp(y), rho)
+        let by = probs(std.f64.exp(x), std.f64.exp(y + eps), rho)
+        let r: [f64; 4] = [b.home - ph, b.draw - pd, b.away - pa, (b.over25 - po) * w]
+        let jx: [f64; 4] = [(bx.home - b.home) / eps, (bx.draw - b.draw) / eps, (bx.away - b.away) / eps, (bx.over25 - b.over25) * w / eps]
+        let jy: [f64; 4] = [(by.home - b.home) / eps, (by.draw - b.draw) / eps, (by.away - b.away) / eps, (by.over25 - b.over25) * w / eps]
+        let a: f64 = 0.000000001
+        let d: f64 = 0.000000001
+        let c: f64 = 0.0
+        let gx: f64 = 0.0
+        let gy: f64 = 0.0
+        for k in 0..4 {
+            a += jx[k] * jx[k]
+            c += jx[k] * jy[k]
+            d += jy[k] * jy[k]
+            gx += jx[k] * r[k]
+            gy += jy[k] * r[k]
+        }
+        let det: f64 = a * d - c * c
+        let sx: f64 = clip((d * gx - c * gy) / det, -0.5, 0.5)
+        let sy: f64 = clip((a * gy - c * gx) / det, -0.5, 0.5)
+        x = clip(x - sx, lo, hi)
+        y = clip(y - sy, lo, hi)
+        if std.f64.abs(sx) < 0.00000001 && std.f64.abs(sy) < 0.00000001 { break }
+    }
+    let lh: f64 = std.f64.exp(x)
+    let la: f64 = std.f64.exp(y)
+    let b = probs(lh, la, rho)
+    let e: f64 = (b.home - ph) * (b.home - ph) + (b.draw - pd) * (b.draw - pd) + (b.away - pa) * (b.away - pa) + w * (b.over25 - po) * (b.over25 - po)
+    Implied { home: lh, away: la, rmse: std.f64.sqrt(e / (3.0 + w)) }
+}
