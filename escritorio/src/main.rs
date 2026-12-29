@@ -22,6 +22,7 @@ use tauri::{
     webview::NewWindowResponse,
 };
 
+const SALIR: &str = "--salir";
 const ESPERA_AL_SALIR: Duration = Duration::from_secs(20);
 
 struct Servidor {
@@ -32,9 +33,18 @@ struct Servidor {
 
 fn main() {
     tauri::Builder::default()
-        // El primero: abrir la app otra vez enseña la ventana que ya existe
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| mostrar(app)))
+        // El primero: abrir la app otra vez enseña la ventana que ya existe, y `popepo-bet --salir` la cierra
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if args.iter().any(|a| a == SALIR) {
+                salir(app)
+            } else {
+                mostrar(app)
+            }
+        }))
         .setup(|app| {
+            if std::env::args().any(|a| a == SALIR) {
+                std::process::exit(0); // no había ninguna abierta
+            }
             let datos = app.path().app_data_dir()?;
             fs::create_dir_all(datos.join("var/logs"))?;
             app.manage(Servidor {
