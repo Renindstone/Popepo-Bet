@@ -7,6 +7,7 @@ import subprocess
 import psycopg
 import pytest
 
+from apuestas.escritorio import postgres
 from apuestas.escritorio.errores import ErrorEscritorio
 from apuestas.escritorio.postgres import Cluster, puerto_libre
 
@@ -101,3 +102,19 @@ def test_una_creacion_cortada_a_medias_se_repite(tmp_path):
     (tmp_path / "pgdata.nuevo" / "PG_VERSION").write_text("18\n")
     c.crear()
     assert subprocess.run(["pg_controldata", c.pgdata], capture_output=True).returncode == 0
+
+
+def test_si_otro_programa_le_quita_el_puerto_prueba_con_el_siguiente(tmp_path, monkeypatch):
+    c = Cluster(tmp_path)
+    c.crear()
+    with socket.socket() as otro:
+        otro.bind(("127.0.0.1", 0))
+        otro.listen()
+        ocupado = otro.getsockname()[1]
+        elegidos = iter([ocupado])  # estaba libre al mirar y ocupado al arrancar
+        monkeypatch.setattr(postgres, "puerto_libre", lambda p: next(elegidos, None) or puerto_libre(p))
+        c.arrancar()
+    try:
+        assert c.puerto != ocupado
+    finally:
+        c.detener()

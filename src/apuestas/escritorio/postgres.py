@@ -92,9 +92,15 @@ class Cluster:
                 f"Tus datos son de PostgreSQL {version} y esta PC tiene ahora PostgreSQL {instalada[0]}. No se ha "
                 "tocado nada: hay que convertirlos antes de abrir Popepo-Bet.")
         self.detener()  # uno que quedara vivo si la app murió de golpe
-        self.puerto = puerto_libre(self.puerto)
-        self._correr("pg_ctl", "-D", self.pgdata, "-l", self.registro, "-w", "-o", f"-p {self.puerto}", "start",
-                     falla="La base de datos no arrancó.")
+        for intento in range(3):  # entre mirar el puerto y arrancar, otro programa puede quedárselo
+            self.puerto = puerto_libre(self.puerto)
+            try:
+                self._correr("pg_ctl", "-D", self.pgdata, "-l", self.registro, "-w", "-o", f"-p {self.puerto}",
+                             "start", falla="La base de datos no arrancó.")
+                break
+            except ErrorEscritorio:
+                if intento == 2:
+                    raise
         with psycopg.connect(self._url_de("postgres"), autocommit=True) as con:
             if not con.execute("select 1 from pg_database where datname = %s", (_BASE,)).fetchone():
                 con.execute(f"create database {_BASE}")
