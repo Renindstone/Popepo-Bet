@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Chart, useChartTheme } from "@/components/Chart";
 import { Crest } from "@/components/Crest";
@@ -28,7 +28,8 @@ import { Jugadores } from "./Jugadores";
 
 // El análisis entero medía más de 13.000 px en el celular: va en pestañas, en el orden de antes
 export function PartidoView() {
-  const { id } = useParams<{ id: string }>();
+  // No useParams(): en la app de escritorio la página es un archivo fijo y daría siempre 0
+  const id = usePathname().split("/")[2];
   const { data: a, error, mutate } = useApi<MatchAnalysis>(`/matches/${id}/analysis`);
   const TABS = [
     { id: "alineaciones", label: tr("Alineaciones", "Line-ups") },

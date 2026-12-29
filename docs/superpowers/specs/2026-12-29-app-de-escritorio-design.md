@@ -1,6 +1,6 @@
 # App de escritorio de Popepo-Bet (diseño)
 
-Fecha: 29-12-2026. Estado: **adaptado a Fedora, pendiente de la aprobación del dueño**. Plan:
+Fecha: 29-12-2026. Estado: **aprobado por el dueño**, en construcción. Plan:
 `docs/superpowers/plans/2026-12-29-app-de-escritorio-fedora.md`. ADR 0012.
 
 ## Para qué
