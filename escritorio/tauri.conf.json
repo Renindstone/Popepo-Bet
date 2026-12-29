@@ -22,9 +22,9 @@
     "linux": {
       "rpm": {
         "depends": [
-          "postgresql-server >= 18",
-          "postgresql >= 18",
-          "python(abi) = 3.15",
+          "postgresql18-server",
+          "postgresql18",
+          "python3.15",
           "webkit2gtk4.1",
           "libappindicator-gtk3",
           "libnotify",
