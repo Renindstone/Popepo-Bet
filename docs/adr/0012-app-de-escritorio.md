@@ -2,7 +2,7 @@
 
 **English** · [Español](../es/adr/0012-app-de-escritorio.md)
 
-**Status:** accepted (29-12-2026, owner's decision); being built
+**Status:** accepted (29-12-2026, owner's decision); on trial on the owner's PC
 
 ## Context
 

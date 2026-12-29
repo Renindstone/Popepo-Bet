@@ -2,7 +2,7 @@
 
 [English](../../adr/0012-app-de-escritorio.md) · **Español**
 
-**Estado:** aceptada (29-12-2026, decisión del dueño); en construcción
+**Estado:** aceptada (29-12-2026, decisión del dueño); en prueba en la PC del dueño
 
 ## Contexto
 
