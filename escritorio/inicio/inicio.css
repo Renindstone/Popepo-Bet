@@ -1,0 +1,60 @@
+/* Los colores de la portada del panel (web/src/app/globals.css) */
+:root {
+  color-scheme: light dark;
+  --papel: #ffffff;
+  --tinta: #111111;
+  --grafito: #5e5e5e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papel: #111111;
+    --tinta: #f2f2f2;
+    --grafito: #a6a6a6;
+  }
+}
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 1rem/1.5 "Sofia Sans", system-ui, sans-serif;
+}
+header {
+  padding: 1.5rem 1.5rem 0.75rem;
+  border-bottom: 4px solid #111111;
+  background: #ffd400;
+  color: #111111;
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.punto {
+  display: inline-block;
+  width: 0.3em;
+  height: 0.3em;
+  margin: 0 0.06em;
+  border-radius: 50%;
+  background: #d7141a;
+}
+main {
+  max-width: 40rem;
+  padding: 1.5rem;
+}
+h1 {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.1;
+}
+#abriendo p {
+  color: var(--grafito);
+}
+.botones a {
+  display: inline-flex;
+  align-items: center;
+  height: 2.5rem;
+  margin-right: 0.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--tinta);
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}

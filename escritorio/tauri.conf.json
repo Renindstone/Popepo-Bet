@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Popepo-Bet",
+  "version": "0.11.0",
+  "identifier": "com.renindstone.popepobet",
+  "build": { "frontendDist": "inicio" },
+  "app": {
+    "windows": [],
+    "security": { "csp": "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'", "capabilities": [] }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["rpm"],
+    "category": "Sports",
+    "publisher": "Renindstone",
+    "license": "MIT",
+    "homepage": "https://github.com/Renindstone/Popepo-Bet",
+    "shortDescription": "Análisis de apuestas de fútbol",
+    "longDescription": "Analiza partidos de fútbol con un modelo estadístico y lo compara con las cuotas de las casas. No garantiza ganancias.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"],
+    "resources": { "carga/": "carga/" },
+    "linux": {
+      "rpm": {
+        "depends": [
+          "postgresql-server >= 18",
+          "postgresql >= 18",
+          "python(abi) = 3.15",
+          "webkit2gtk4.1",
+          "libappindicator-gtk3",
+          "libnotify",
+          "xdg-utils"
+        ]
+      }
+    }
+  }
+}

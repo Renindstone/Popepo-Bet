@@ -31,3 +31,7 @@ node_modules/
 
 # Bocetos de las conversaciones de diseño (superpowers)
 .superpowers/
+
+# App de escritorio: se rellenan al construir (escritorio/construir.sh); dist/ ya está arriba
+escritorio/carga/
+escritorio/gen/

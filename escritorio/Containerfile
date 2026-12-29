@@ -1,0 +1,7 @@
+# Herramientas para construir la app: todo queda en esta imagen, nada en la PC. La usa construir.sh
+FROM registry.fedoraproject.org/fedora:45
+RUN dnf -y --setopt=install_weak_deps=False install \
+    webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel openssl-devel \
+    gcc rust cargo clippy rustfmt nodejs npm python3 python3-pip file \
+    && dnf clean all \
+    && npm install --global @tauri-apps/cli@2.13.1

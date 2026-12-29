@@ -1,0 +1,16 @@
+[package]
+name = "popepo-bet"
+version = "0.0.0" # la del paquete está en tauri.conf.json
+edition = "2024"
+license = "MIT"
+publish = false
+
+[build-dependencies]
+tauri-build = "2.6"
+
+[dependencies]
+tauri = { version = "2.13", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2.5"
+
+[profile.release]
+strip = true
