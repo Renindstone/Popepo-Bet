@@ -940,6 +940,14 @@ The alphas come from the same backtest matches ("Improvement" column); the last 
 
 To reproduce: `apuestas backtest --lineups --europa --out var/backtests/x.json` (since 21-10-2026 it evaluates the full leagues by default; `--ligas EPL,BUN,LAL` for the earlier figures; `--market-weight 0` for the model without market; `--no-count-strength` for stats without goals strength, `--no-count-market` for shots and corners without the bookmaker's 1X2, `--no-count-level` for shots, on target and cards without each league's recent level, `--count-l2 1` for the earlier fixed L2 and `--no-home-by-league` for a single home advantage).
 
+### Exact fit of the ratings (29-12-2026): measured, not adopted
+
+With its default tolerance, SciPy stops a little before the exact minimum when fitting attack and defence (up to 0.013 of
+difference in one team). Measured with two seasons (August 2024 to June 2026), the current fit against one with
+`ftol=1e-13` and `gtol=1e-6`, 1X2 log-loss: 0.96734 → 0.96733 over 6,527 matches (−0.000006 ± 0.000015), with no league
+outside its margin; team goals, −0.000001 ± 0.000003; shots, corners, fouls and cards the same to within 0.0001. The
+backtest takes 25-30 % longer. It predicts no better, so the fit stays as it was.
+
 ## 8. Weekly summary: surprise against expectations (`models/surprise.py`, `services/weekly.py`)
 
 It doesn't change the model or the bets (no backtest needed): it sums up each week who beat expectations.

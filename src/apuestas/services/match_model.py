@@ -87,6 +87,8 @@ class MatchModel:
         self._pmfs: dict[str, tuple[np.ndarray, np.ndarray]] = {}
         self._totals: dict[str, np.ndarray] = {}
         self._diff_pmfs: dict[str, tuple[np.ndarray, np.ndarray]] = {}  # para la diferencia (hándicaps)
+        # Distribuciones ya calculadas: un análisis pregunta por ellas en cada cuota. Quien las recibe no las modifica
+        self._dists: dict[str, tuple[dict[int, float], ...]] = {}
         for stat, (mh, ma) in self.count_means.items():
             a, at = self.count_dispersion.get(stat, 0.0), self.count_total_dispersion.get(stat)
             self._pmfs[stat] = (dist.count_pmf(mh, a), dist.count_pmf(ma, a))
@@ -104,15 +106,19 @@ class MatchModel:
         }
 
     def _goal_pmfs(self) -> tuple[dict[int, float], dict[int, float], dict[int, float], dict[int, float]]:
-        mat = self.matrix
-        return (
-            dist.diff_pmf_from_matrix(mat),
-            dist.total_pmf_from_matrix(mat),
-            dist.pmf_to_dict(mat.sum(axis=1)),
-            dist.pmf_to_dict(mat.sum(axis=0)),
-        )
+        if "goals" not in self._dists:
+            mat = self.matrix
+            self._dists["goals"] = (
+                dist.diff_pmf_from_matrix(mat),
+                dist.total_pmf_from_matrix(mat),
+                dist.pmf_to_dict(mat.sum(axis=1)),
+                dist.pmf_to_dict(mat.sum(axis=0)),
+            )
+        return self._dists["goals"]
 
     def _stat_pmfs(self, stat: str) -> tuple[dict[int, float], dict[int, float], dict[int, float], dict[int, float]]:
+        if stat in self._dists:
+            return self._dists[stat]
         ph, pa = self._pmfs[stat]
         dh, da = self._diff_pmfs[stat]
         diff: dict[int, float] = {}
@@ -124,7 +130,8 @@ class MatchModel:
                     continue
                 diff[i - j] = diff.get(i - j, 0.0) + p * q
         total = dist.pmf_to_dict(self._totals[stat])
-        return diff, total, dist.pmf_to_dict(ph), dist.pmf_to_dict(pa)
+        self._dists[stat] = (diff, total, dist.pmf_to_dict(ph), dist.pmf_to_dict(pa))
+        return self._dists[stat]
 
     # ------------------------------------------------------------------ varias selecciones del mismo partido
     def goal_mask(self, market: str, selection: str, line: float | None = None) -> np.ndarray | None:

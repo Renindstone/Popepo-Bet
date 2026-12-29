@@ -940,6 +940,14 @@ Las alfas salen de los mismos partidos del backtest (columna "Mejora"); la últi
 
 Reproducir: `apuestas backtest --lineups --europa --out var/backtests/x.json` (desde el 21-10-2026 evalúa por defecto las cinco ligas completas; `--ligas EPL,BUN,LAL` para las cifras de antes; `--market-weight 0` para el modelo sin mercado; `--no-count-strength` para las estadísticas sin la fuerza de goles, `--no-count-market` para remates y córners sin el 1X2 de la casa, `--no-count-level` para remates, a puerta y tarjetas sin el nivel reciente de cada liga, `--count-l2 1` para la L2 fija de antes y `--no-home-by-league` para una sola ventaja local).
 
+### Ajuste exacto de las fuerzas (29-12-2026): medido, no entra
+
+Con su tolerancia por defecto, SciPy para un poco antes del mínimo exacto al ajustar ataque y defensa (hasta 0,013 de
+diferencia en un equipo). Medido con dos temporadas (agosto de 2024 a junio de 2026), el ajuste actual frente a uno con
+`ftol=1e-13` y `gtol=1e-6`, pérdida logarítmica del 1X2: 0,96734 → 0,96733 en 6.527 partidos (−0,000006 ± 0,000015), sin
+ninguna liga fuera de su margen; goles de cada equipo, −0,000001 ± 0,000003; remates, córners, faltas y tarjetas, igual
+salvo 0,0001. El backtest tarda un 25-30 % más. No predice mejor, así que el ajuste se queda como estaba.
+
 ## 8. Resumen de la semana: sorpresa frente a lo esperado (`models/surprise.py`, `services/weekly.py`)
 
 No cambia el modelo ni las apuestas (no hace falta backtest): resume cada semana quién superó lo esperado.
