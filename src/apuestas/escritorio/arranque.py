@@ -16,7 +16,7 @@ import signal
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -55,6 +55,17 @@ def marcar(datos: Path, **cambios: object) -> None:
     tmp = datos / "estado.json.tmp"
     tmp.write_text(json.dumps(marcas(datos) | cambios, indent=1))
     tmp.replace(datos / "estado.json")
+
+
+@contextlib.contextmanager
+def candado(datos: Path) -> Iterator[None]:
+    """Solo un proceso a la vez puede usar la carpeta de datos."""
+    with open(datos / ".en-uso", "w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise ErrorEscritorio("Popepo-Bet ya está abierto: búscalo junto al reloj.") from exc
+        yield
 
 
 def preparar_entorno(datos: Path, url: str) -> None:
@@ -303,12 +314,9 @@ def ejecutar(datos: Path, panel: Path, puerto: int = PUERTO) -> None:
     os.chmod(datos, 0o700)
     _registro(datos)
     codigo, cluster = 0, None
+    en_uso = candado(datos)  # no se suelta: dura lo que el proceso
     try:
-        candado = open(datos / ".en-uso", "w")  # noqa: SIM115 - abierto mientras viva el proceso
-        try:
-            fcntl.flock(candado, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
-            raise ErrorEscritorio("Popepo-Bet ya está abierto: búscalo junto al reloj.") from exc
+        en_uso.__enter__()
         cluster = Cluster(datos)
         cluster.crear()
         cluster.arrancar()

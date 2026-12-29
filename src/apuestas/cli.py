@@ -263,6 +263,9 @@ def worker() -> None:
     run()
 
 
+DATOS_ESCRITORIO = Path.home() / ".local/share/com.renindstone.popepobet"  # la que usa la ventana
+
+
 @app.command()
 def escritorio(
     datos: Annotated[Path, typer.Option(help="Carpeta de datos de la app")],
@@ -278,14 +281,31 @@ def escritorio(
 @app.command()
 def escritorio_mcp(datos: Annotated[Path, typer.Option(help="Carpeta de datos de la app")]) -> None:
     """Servidor MCP (stdio) con los datos de la app de escritorio, que tiene que estar abierta."""
-    from apuestas.escritorio.arranque import preparar_entorno
-    from apuestas.escritorio.postgres import Cluster
+    from apuestas.escritorio.importar import conectar_a_la_app
 
-    preparar_entorno(datos.resolve(), Cluster(datos.resolve()).url_abierta())
+    conectar_a_la_app(datos.resolve())
     from apuestas.mcp_server.server import run
 
     logging.basicConfig(level=logging.WARNING)
     run()
+
+
+@app.command()
+def escritorio_importar(
+    proyecto: Annotated[Path, typer.Argument(help="Carpeta del proyecto de localhost (la que tiene .env)")],
+    datos: Annotated[Path, typer.Option(help="Carpeta de datos de la app")] = DATOS_ESCRITORIO,
+) -> None:
+    """Copia a la app de escritorio los datos de localhost, que no cambia. Con la app cerrada y sin datos."""
+    from apuestas.escritorio.errores import ErrorEscritorio
+    from apuestas.escritorio.importar import importar
+
+    _logging(False)
+    try:
+        importar(proyecto.resolve(), datos.resolve())
+    except ErrorEscritorio as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from None
+    typer.echo("Listo. Abre Popepo-Bet: al principio reentrena el modelo.")
 
 
 archive_app = typer.Typer(help="Almacenamiento por niveles y archivo histórico", no_args_is_help=True)

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Instala servicios systemd de usuario: base de datos, worker (tareas programadas) y, opcionalmente,
 # API REST, panel web y bot de Telegram. Se puede volver a ejecutar sin problema (reescribe las unidades).
-# Uso: scripts/install-services.sh [--with-api] [--with-web] [--with-bot]
+# Uso: scripts/install-services.sh [--with-api] [--with-web] [--with-bot] [--sin-worker]
 #   --with-web instala también la API (el panel y las capturas la necesitan)
+#   --sin-worker apaga las descargas de localhost, si descarga la app de escritorio (ADR 0012)
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -97,12 +98,14 @@ Unit=apuestas-worker$([[ $when == stop ]] && echo -stop).service
 WantedBy=timers.target
 UNIT
 done
-services=(apuestas-db apuestas-worker)
+services=(apuestas-db)
 with_api=false
+with_worker=true
 for arg in "$@"; do
   case "$arg" in
     --with-api) with_api=true ;;
     --with-web) with_api=true; web_unit; services+=(apuestas-web) ;;
+    --sin-worker) with_worker=false ;;
     --with-bot) unit bot bot "bot de Telegram"; services+=(apuestas-bot) ;;
     *) echo "Opción desconocida: $arg" >&2; exit 1 ;;
   esac
@@ -112,11 +115,18 @@ if $with_api; then
   services+=(apuestas-api)
 fi
 
+timers=(apuestas-worker-stop.timer apuestas-worker-start.timer)
+$with_worker && services+=(apuestas-worker)
+
 systemctl --user daemon-reload
 systemctl --user enable "${services[@]}"
-systemctl --user enable --now apuestas-worker-stop.timer apuestas-worker-start.timer
+if $with_worker; then
+  systemctl --user enable --now "${timers[@]}"
+else
+  systemctl --user disable --now "${timers[@]}" apuestas-worker.service
+fi
 # La BD solo se arranca (reiniciarla cortaría a los demás); el resto se reinicia para cargar el código actual
 systemctl --user start apuestas-db
-systemctl --user restart "${services[@]:1}"
+if ((${#services[@]} > 1)); then systemctl --user restart "${services[@]:1}"; fi
 systemctl --user --no-pager status "${services[@]}" | grep -E "●|Active:" || true
 echo "Logs: journalctl --user -u apuestas-worker -f   (o apuestas-api, apuestas-web)"

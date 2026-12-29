@@ -20,6 +20,7 @@ from mcp.server.mcpserver.utilities.types import Image
 
 from apuestas.config import get_settings
 from apuestas.db.session import session_scope
+from apuestas.escritorio.errores import ErrorEscritorio
 from apuestas.services import ai_notes, captures, queries, tracker, verdict
 
 log = logging.getLogger(__name__)
@@ -83,7 +84,7 @@ def _safe(fn, *args: Any, **kwargs: Any) -> str:
         return json.dumps({"error": str(exc)}, ensure_ascii=False)
     except FileNotFoundError:
         return json.dumps({"error": "Los modelos aún no están entrenados. Ejecuta `apuestas train`."})
-    except ValueError as exc:  # incluye CaptureError
+    except (ValueError, ErrorEscritorio) as exc:  # CaptureError es un ValueError; ErrorEscritorio, la app cerrada
         return json.dumps({"error": str(exc)}, ensure_ascii=False)
 
 
