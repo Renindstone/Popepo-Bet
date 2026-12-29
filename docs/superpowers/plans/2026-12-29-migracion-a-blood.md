@@ -3,8 +3,39 @@
 Pedido del dueño (29-12-2026): pasar todo el código a [Blood](https://github.com/anomalyco/blood) y seguir hasta que la
 app sea estable, sin errores ni problemas de compatibilidad.
 
-**Estado:** en pausa en la rama `blood`, a la espera de que el dueño decida con las medidas de abajo. Hecho: la etapa 0 y,
-de la etapa 1, distribuciones, goles implícitos y fuerza de los equipos. `main` y los servicios siguen con Python.
+**Estado:** laboratorio (decisión del dueño, 29-12-2026). La app sigue en Python; esta rama no se fusiona en `main` ni toca
+la base real. Hecho: la etapa 0 y, de la 1, distribuciones, goles implícitos y fuerza de los equipos. Las etapas de abajo
+solo se retoman si el dueño lo pide.
+
+## Al salir una versión nueva de Blood
+
+Lo pide el dueño; no se actualiza solo. Desde la raíz, en esta rama:
+
+1. Leer las notas de la versión en https://github.com/anomalyco/blood e instalarla. Revisar el instalador antes de
+   ejecutarlo.
+2. Poner la versión en `toolchain` de `blood/package.blood` y regenerar el lock con `blood pkg lock`.
+3. `cd blood && blood check && blood build apuestas.paridad.main -o /tmp/paridad && cd ..`, y arreglar lo que se rompa.
+4. `.venv/bin/python blood/paridad.py /tmp/paridad`: tiene que salir «bien» en los cuatro grupos. Usa la base de prueba
+   `apuestas_blood`; si no existe, se crea restaurando una copia de `var/backups/`. Nunca contra `apuestas`.
+5. Anotar aquí la versión, la fecha, qué se rompió, si los números coinciden y los tiempos.
+
+| Fecha | Versión | Números | Tiempo del ajuste |
+|---|---|---|---|
+| 29-12-2026 | 0.0.26 | iguales en los cuatro grupos (13.101 valores) | 0,36 s con archivos incluidos; Python, 0,24-0,27 s solo el ajuste |
+
+Pasar una parte a la app pide las tres cosas: Blood declarado estable por sus autores, mismos números y una mejora de
+velocidad que el dueño note.
+
+## Lo aprendido de Blood
+
+- Un fallo en ejecución (índice fuera de rango, desbordamiento) cierra el proceso entero: con datos de fuera, usar los
+  accesos que devuelven opción o error.
+- No tiene equivalente de SciPy: el optimizador (L-BFGS) es nuestro, en `ratings.blood`. Sin una condición de parada
+  razonable tardaba 16 s; con ella, 0,36 s.
+- `let .Some(x) = … else { … }` para abrir opciones; `Vec.remove` puede fallar y hay que tratarlo.
+- `ui.web` dibuja en un lienzo con WebAssembly, no en HTML: el panel habría que rediseñarlo.
+- Su criptografía y sus conexiones cifradas no están auditadas: las descargas con clave no deben pasar por ahí.
+- `blood profile` necesita `perf` (`sudo dnf install perf`).
 
 ## Qué se ganaría en velocidad (medido el 29-12-2026 en la PC del dueño)
 
