@@ -42,7 +42,13 @@ It needs `podman`; the compilers stay inside a container. It packages the **last
 escritorio/probar.sh
 ```
 
-To update, install the new `.rpm` over the old one with the app closed. On opening, it copies the database before changing it, and goes back to the copy if that fails.
+To update to another version, install the new `.rpm` over the old one with the app closed. On opening, it copies the database before changing it, and goes back to the copy if that fails.
+
+If the new package has the **same version number**, double-clicking does nothing ("already installed"). Quit the app and reinstall it; your data isn't touched and, if the database schema doesn't change, no copy is made:
+
+```bash
+sudo dnf reinstall ./escritorio/dist/Popepo-Bet-<version>-1.x86_64.rpm
+```
 
 ## Bring over localhost's data
 

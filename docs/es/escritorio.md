@@ -42,7 +42,13 @@ Necesita `podman`; los compiladores se quedan dentro de un contenedor. Empaqueta
 escritorio/probar.sh
 ```
 
-Para actualizar, instala el `.rpm` nuevo encima del anterior con la app cerrada. Al abrir, copia la base antes de cambiarla y vuelve a la copia si algo falla.
+Para actualizar a otra versión, instala el `.rpm` nuevo encima del anterior con la app cerrada. Al abrir, copia la base antes de cambiarla y vuelve a la copia si algo falla.
+
+Si el paquete nuevo lleva el **mismo número de versión**, el doble clic no hace nada («ya está instalado»). Sal de la app y reinstálalo; tus datos no se tocan y, si la base no cambia de esquema, no se hace copia:
+
+```bash
+sudo dnf reinstall ./escritorio/dist/Popepo-Bet-<versión>-1.x86_64.rpm
+```
 
 ## Traer los datos de localhost
 
