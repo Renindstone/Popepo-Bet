@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -107,6 +108,15 @@ class Settings(BaseSettings):
     @property
     def tz(self) -> ZoneInfo:
         return ZoneInfo(self.timezone)
+
+    def claude_path(self) -> str | None:
+        """El CLI de Claude Code. Una app abierta desde el menú puede no traer en el PATH la carpeta donde se instala."""
+        return shutil.which(self.claude_bin) or shutil.which(self.claude_bin, path=Path.home() / ".local" / "bin")
+
+    @property
+    def ai_available(self) -> bool:
+        """En la app de escritorio, sin Claude instalado no se ofrece nada de IA; en localhost no cambia nada."""
+        return not self.escritorio or self.claude_path() is not None
 
     @property
     def cache_dir(self) -> Path:

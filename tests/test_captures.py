@@ -62,7 +62,7 @@ def test_engine_only_for_owner_by_default():
 
 
 def test_claude_code_runs_isolated(monkeypatch):
-    monkeypatch.setattr(capture_engines.shutil, "which", lambda _: "/usr/bin/claude")
+    monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/claude")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-no-debe-usarse")
     cmd, env, workdir = capture_engines.claude_code_command(7, "amigo")
     assert cmd[:2] == ["/usr/bin/claude", "-p"]

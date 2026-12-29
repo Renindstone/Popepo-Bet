@@ -538,6 +538,7 @@ AI_OFF = "La IA está apagada para tu usuario: puedes encenderla al final de Dat
 def me(username: str) -> dict:
     with session_scope() as s:
         return {"username": username, "ai_enabled": tracker.ai_enabled(s, username),
+                "ai_available": get_settings().ai_available,
                 "can_investigate": tracker.can_investigate(s, username)}
 
 

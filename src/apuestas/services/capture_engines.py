@@ -16,7 +16,6 @@ import base64
 import json
 import logging
 import os
-import shutil
 import subprocess
 import sys
 import threading
@@ -123,15 +122,25 @@ def apuestas_bin() -> Path:
     return Path(sys.executable).with_name("apuestas.exe" if os.name == "nt" else "apuestas")
 
 
+def mcp_server(env: dict[str, str]) -> dict:
+    """Cómo lanza Claude nuestro servidor MCP. La app de escritorio no tiene el comando `apuestas`, y su base se busca
+    en la carpeta de datos: la orden la puede ver cualquiera en esta PC, así que no lleva la clave."""
+    st = get_settings()
+    if not st.escritorio:
+        return {"command": str(apuestas_bin()), "args": ["mcp"], "env": env}
+    return {"command": sys.executable,
+            "args": ["-m", "apuestas.cli", "escritorio-mcp", "--datos", str(st.var_dir.parent)],
+            "env": {"PYTHONPATH": os.environ.get("PYTHONPATH", ""), **env}}
+
+
 def claude_code_command(capture_id: int, username: str) -> tuple[list[str], dict[str, str], Path]:
     """Comando, entorno y carpeta de trabajo para `claude -p` (separado para poder probarlo)."""
     st = get_settings()
-    claude = shutil.which(st.claude_bin)
+    claude = st.claude_path()
     if claude is None:
         raise RuntimeError(f"No encuentro el CLI de Claude Code ('{st.claude_bin}'). Instálalo o ajusta "
                            "APUESTAS_CLAUDE_BIN")
-    mcp_config = {"mcpServers": {"apuestas": {
-        "command": str(apuestas_bin()), "args": ["mcp"], "env": {"APUESTAS_MCP_USER": username}}}}
+    mcp_config = {"mcpServers": {"apuestas": mcp_server({"APUESTAS_MCP_USER": username})}}
     cmd = [
         claude, "-p",
         "--model", st.captures_cli_model,

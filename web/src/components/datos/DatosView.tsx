@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Claves } from "@/components/escritorio/Claves";
 import { ApiKeyForm, Button, ErrorNote, Figure, Loading, PageTitle, Section, Tag } from "@/components/ui";
 import { type ApiError, apiUrl, DIRECT_API_URL, post, put, useApi } from "@/lib/api";
+import { ESCRITORIO } from "@/lib/escritorio";
 import { ago, dateTimeLima, int, pct, shortDate, todayLima } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import { useMe } from "@/lib/me";
@@ -236,7 +238,19 @@ export function DatosView() {
           </Section>
         </>
       )}
-      <Conexion />
+      {ESCRITORIO ? (
+        <Section
+          title={tr("Tus claves", "Your keys")}
+          intro={tr(
+            "Son tuyas y se guardan solo en esta PC. Aquí nunca se vuelven a mostrar.",
+            "They are yours and are only saved on this computer. They are never shown again here.",
+          )}
+        >
+          <Claves />
+        </Section>
+      ) : (
+        <Conexion />
+      )}
       <Inteligencia />
     </>
   );
@@ -245,6 +259,8 @@ export function DatosView() {
 /** Interruptor de la IA de este usuario: capturas y explicaciones de Claude */
 function Inteligencia() {
   const { me, mutate } = useMe();
+  // La app de escritorio, sin Claude instalado, no ofrece nada de IA
+  const available = me?.ai_available !== false;
   const [state, setState] = useState<{ busy: boolean; error?: ApiError }>({ busy: false });
   async function set(on: boolean) {
     setState({ busy: true });
@@ -271,6 +287,7 @@ function Inteligencia() {
       </button>
     );
   };
+  if (!available) return null;
   return (
     <Section
       id="ia"
@@ -304,7 +321,7 @@ function Inteligencia() {
 }
 
 function Modelo({ asOf }: { asOf: string | null }) {
-  if (!asOf) return <Figure value={tr("Sin entrenar", "Not trained")} label={tr("ejecuta apuestas train", "run apuestas train")} tone="rojo" />;
+  if (!asOf) return <Figure value={tr("Sin entrenar", "Not trained")} label={ESCRITORIO ? tr("pulsa Sincronizar", "press Sync") : tr("ejecuta apuestas train", "run apuestas train")} tone="rojo" />;
   const days = daysSince(asOf);
   return (
     <Figure

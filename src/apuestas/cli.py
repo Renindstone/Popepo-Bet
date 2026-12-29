@@ -275,6 +275,19 @@ def escritorio(
     ejecutar(datos.resolve(), panel.resolve(), puerto)
 
 
+@app.command()
+def escritorio_mcp(datos: Annotated[Path, typer.Option(help="Carpeta de datos de la app")]) -> None:
+    """Servidor MCP (stdio) con los datos de la app de escritorio, que tiene que estar abierta."""
+    from apuestas.escritorio.arranque import preparar_entorno
+    from apuestas.escritorio.postgres import Cluster
+
+    preparar_entorno(datos.resolve(), Cluster(datos.resolve()).url_abierta())
+    from apuestas.mcp_server.server import run
+
+    logging.basicConfig(level=logging.WARNING)
+    run()
+
+
 archive_app = typer.Typer(help="Almacenamiento por niveles y archivo histórico", no_args_is_help=True)
 app.add_typer(archive_app, name="archive")
 

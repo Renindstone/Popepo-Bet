@@ -45,7 +45,7 @@ def test_claim_una_vez(s):
 
 
 def test_comando_aislado(s, monkeypatch):
-    monkeypatch.setattr(ai_notes.shutil, "which", lambda _: "/usr/bin/claude")
+    monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/claude")
     cmd, env, workdir = ai_notes.command(ai_notes.request(s, "fallo", "pick:7", DAY))
     joined = " ".join(cmd)
     assert cmd[cmd.index("--tools") + 1] == "WebSearch,WebFetch"
@@ -204,7 +204,7 @@ def test_investigar_reintenta_tras_un_error(s, monkeypatch):
 
 
 def test_comando_no_deja_leer_la_api_local(s, monkeypatch):
-    monkeypatch.setattr(ai_notes.shutil, "which", lambda _: "/usr/bin/claude")
+    monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/claude")
     cmd, _, _ = ai_notes.command(ai_notes.request(s, "fallo", "pick:7", DAY))
     denied = cmd[cmd.index("--disallowedTools") + 1].split(",")
     assert {"WebFetch(domain:127.0.0.1)", "WebFetch(domain:localhost)", "WebFetch(domain:[::1])"} <= set(denied)

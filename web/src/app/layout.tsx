@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Sofia_Sans, Sofia_Sans_Condensed, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import { Suspense } from "react";
+import { Arranque } from "@/components/escritorio/Arranque";
 import { EditionDate, Logo, Nav, SiteFooter } from "@/components/Nav";
 import { LangProvider } from "@/lib/i18n";
 import "./globals.css";
@@ -36,7 +37,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </div>
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 sm:px-6">{children}</main>
+          <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-6 sm:px-6">
+            <Arranque>{children}</Arranque>
+          </main>
           <SiteFooter />
         </LangProvider>
       </body>

@@ -14,7 +14,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
@@ -27,7 +26,7 @@ from apuestas.config import get_settings
 from apuestas.db import models as m
 from apuestas.db.session import session_scope
 from apuestas.services import failure, queries, radar, tracker
-from apuestas.services.capture_engines import apuestas_bin, parse_claude_output, run_claude
+from apuestas.services.capture_engines import mcp_server, parse_claude_output, run_claude
 
 log = logging.getLogger(__name__)
 
@@ -104,13 +103,12 @@ def claude_command(tools: tuple[str, ...], mcp_tools: tuple[str, ...], model: st
     """`claude -p` aislado: solo las herramientas indicadas, sin archivos ni terminal y sin leer esta PC. `mcp_env` se
     suma al entorno de su servidor MCP (el asiento de un agente de la mesa)."""
     st = get_settings()
-    claude = shutil.which(st.claude_bin)
+    claude = st.claude_path()
     if claude is None:
         raise RuntimeError(f"No encuentro el CLI de Claude Code ('{st.claude_bin}'). Instálalo o ajusta "
                            "APUESTAS_CLAUDE_BIN")
-    mcp_config = {"mcpServers": {"apuestas": {
-        "command": str(apuestas_bin()), "args": ["mcp"],
-        "env": {"APUESTAS_MCP_USER": st.default_user, "APUESTAS_MCP_ENGINE": "true", **(mcp_env or {})}}}}
+    mcp_config = {"mcpServers": {"apuestas": mcp_server(
+        {"APUESTAS_MCP_USER": st.default_user, "APUESTAS_MCP_ENGINE": "true", **(mcp_env or {})})}}
     cmd = [
         claude, "-p",
         "--model", model,

@@ -211,7 +211,7 @@ def mcp_env(cmd):
 
 
 def test_los_agentes_no_tienen_internet_y_votan_en_su_asiento(monkeypatch):
-    monkeypatch.setattr(verdict.ai_notes.shutil, "which", lambda _: "/usr/bin/claude")
+    monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/claude")
     cmd, _, _ = verdict.command("cazadora", 2)
     allowed = cmd[cmd.index("--allowedTools") + 1]
     assert cmd[cmd.index("--tools") + 1] == "" and "WebSearch" not in allowed

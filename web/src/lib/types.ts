@@ -700,6 +700,8 @@ export type Alert = Omit<RadarTeam, "note"> & { side: "home" | "away"; caveat: s
 export interface Me {
   username: string;
   ai_enabled: boolean;
+  /** Falso solo en la app de escritorio sin Claude instalado */
+  ai_available: boolean;
   can_investigate: boolean;
 }
 

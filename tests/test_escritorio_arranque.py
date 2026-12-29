@@ -247,3 +247,21 @@ def test_abrir_y_salir_sin_dejar_procesos(tmp_path, final):
     assert subprocess.run(["pg_ctl", "-D", datos / "pgdata", "status"], capture_output=True).returncode == 3
     vivos = subprocess.run(["pgrep", "-f", str(datos)], capture_output=True, text=True).stdout.split()
     assert vivos == []
+
+
+@con_postgres
+def test_usuario_nuevo_con_la_ia_apagada_y_el_que_ya_estaba_como_la_tenia(cluster, datos):
+    arranque.actualizar_base(cluster, datos)
+    arranque.crear_usuario()
+    assert sql(cluster, "select username, ai_enabled from app_user") == [("usuario", False)]
+    sql(cluster, "update app_user set ai_enabled = true")
+    arranque.crear_usuario()
+    assert sql(cluster, "select ai_enabled from app_user") == [(True,)]
+
+
+@con_postgres
+def test_otro_programa_encuentra_la_base_solo_si_la_app_esta_abierta(cluster, datos):
+    assert Cluster(datos).url_abierta() == cluster.url
+    cluster.detener()
+    with pytest.raises(ErrorEscritorio, match="Abre Popepo-Bet"):
+        Cluster(datos).url_abierta()

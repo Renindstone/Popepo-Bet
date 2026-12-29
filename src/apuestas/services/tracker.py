@@ -30,6 +30,8 @@ def get_or_create_user(s: Session, username: str) -> m.User:
 
 def ai_enabled(s: Session, username: str) -> bool:
     """Si este usuario usa la IA del panel (un usuario sin fila aún la tiene encendida)."""
+    if not get_settings().ai_available:
+        return False
     user = s.scalar(select(m.User).where(m.User.username == username))
     return True if user is None else bool(user.ai_enabled)
 

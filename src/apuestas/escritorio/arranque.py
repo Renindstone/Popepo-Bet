@@ -35,6 +35,8 @@ BSD_INICIAL = 1500  # partidos de la primera bajada de BSD, cerca de una hora; e
 REINTENTO_S = 300.0  # sin panel que enseñar todavía
 REINTENTO_CON_PANEL_S = 3600.0
 
+despertar = threading.Event()  # una clave nueva puede dejar algo por descargar: no se espera al reintento
+
 Plan = tuple[str, list[tuple[str, Callable[[], object]]]]
 
 
@@ -131,6 +133,18 @@ def actualizar_base(cluster: Cluster, datos: Path) -> None:
             status="error", error="Se cerró la app", finished_at=datetime.now(UTC)))
 
 
+def crear_usuario() -> None:
+    """La primera vez, con la IA apagada: gasta la suscripción de Claude de quien la tenga, y eso se pide antes."""
+    from apuestas.config import get_settings
+    from apuestas.db import models as m
+    from apuestas.db.session import session_scope
+
+    nombre = get_settings().default_user
+    with session_scope() as s:
+        if s.scalar(select(m.User.id).where(m.User.username == nombre)) is None:
+            s.add(m.User(username=nombre, ai_enabled=False))
+
+
 # ------------------------------------------------------------------------------------------------ primera descarga
 
 
@@ -220,14 +234,17 @@ def _tareas(datos: Path) -> None:
             worker = threading.Thread(target=scheduler.run, name="worker", daemon=True)
             worker.start()
         if plan is None:
-            return
+            despertar.wait()
+            despertar.clear()
+            continue
         scheduler.wait_for_network(float("inf"))
         with contextlib.suppress(sync.SyncRefused):  # hay una pedida desde el panel: se espera a que acabe
             sync.start(plan[1], forzar=True)
         while sync.status()["running"]:
             time.sleep(1)
         if sync.status()["error"]:
-            time.sleep(REINTENTO_CON_PANEL_S if _modelo_al_dia(datos) else REINTENTO_S)
+            despertar.wait(REINTENTO_CON_PANEL_S if _modelo_al_dia(datos) else REINTENTO_S)
+            despertar.clear()
 
 
 # ------------------------------------------------------------------------------------------------ el proceso
@@ -246,14 +263,14 @@ def _avisar(texto: str) -> None:
     print(texto, flush=True)
 
 
-def _servir(panel_dir: Path, puerto: int) -> tuple[object, int]:
+def _servir(datos: Path, panel_dir: Path, puerto: int) -> tuple[object, int]:
     """Arranca la API en un hilo y espera a que responda."""
     import uvicorn
 
     from apuestas.api.app import app
-    from apuestas.escritorio import panel
+    from apuestas.escritorio.api import instalar
 
-    panel.montar(app, panel_dir)
+    instalar(app, datos, panel_dir)
     puerto = puerto_libre(puerto)
     servidor = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=puerto, log_config=None, access_log=False,
                                              timeout_graceful_shutdown=3))
@@ -297,7 +314,8 @@ def ejecutar(datos: Path, panel: Path, puerto: int = PUERTO) -> None:
         cluster.arrancar()
         preparar_entorno(datos, cluster.url)
         actualizar_base(cluster, datos)
-        servidor, puerto = _servir(panel, puerto)
+        crear_usuario()
+        servidor, puerto = _servir(datos, panel, puerto)
         threading.Thread(target=_tareas, args=(datos,), name="tareas", daemon=True).start()
         _avisar(f"LISTO http://127.0.0.1:{puerto}/")
         _esperar_cierre()

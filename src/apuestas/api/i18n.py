@@ -13,6 +13,7 @@ from collections.abc import Callable
 from functools import lru_cache
 
 from apuestas.core import names
+from apuestas.escritorio import textos
 from apuestas.services import analysis, compare, picks, queries, radar, sync, weekly
 
 
@@ -105,6 +106,13 @@ EXACT: dict[str, str] = {
     # Errores
     "Clave inválida": "Invalid key",
     "Falta la cabecera X-API-Key": "Missing the X-API-Key header",
+    # App de escritorio (escritorio/)
+    "Próximos partidos": "Upcoming matches", "Entrenando el modelo": "Training the model", "Comprobando": "Checking",
+    "Alineaciones y bajas de los próximos partidos": "Line-ups and absences of upcoming matches",
+    "Partidos jugados": "Matches played",
+    textos.CLAVE_RARA: "That key does not look complete. Copy all of it, with no spaces.",
+    textos.CLAVE_RECHAZADA: "The source does not accept that key. Check that you copied all of it.",
+    textos.CLAVE_SIN_COMPROBAR: "The key could not be checked right now. Check your internet connection and try again.",
     "Modelos no entrenados todavía (apuestas train)": "Models not trained yet (apuestas train)",
     "Sin escudo": "No crest",
     "La imagen ya no está en el disco": "The image is no longer on disk",
@@ -196,7 +204,9 @@ PATTERNS: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
      "the model cannot calculate these selections together: {legs_list}"),
     # Sincronización (sync.py)
     (r"Se sincronizó hace poco: vuelve a intentarlo en (?P<n>\d+) min\.", "Synced recently: try again in {n} min."),
-    (r"Falló en «(?P<step_t>.+?)»: (?P<rest>.*)", "Failed at “{step_t}”: {rest}"),
+    (r"Falló en «(?P<step_t>.+?)»: (?P<rest_t>.*)", "Failed at “{step_t}”: {rest_t}"),
+    (r"Resultados y cuotas de (?P<x>[\d-]+)", "Results and odds for {x}"),
+    (r"(?P<n>\d+) descarga\(s\) no terminaron; se repiten solas", "{n} download(s) did not finish; they repeat by themselves"),
     # Errores con datos
     (r"No encuentro el equipo '(?P<x>.*)'", "Can't find the team '{x}'"),
     (r"No encuentro al jugador '(?P<x>.*)'", "Can't find the player '{x}'"),

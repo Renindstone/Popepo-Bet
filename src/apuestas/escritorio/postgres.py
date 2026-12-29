@@ -111,6 +111,13 @@ class Cluster:
             self._correr("pg_ctl", "-D", self.pgdata, "-m", "immediate", "-w", "stop",
                          falla="La base de datos no se pudo detener.")
 
+    def url_abierta(self) -> str:
+        """La base de la app que está abierta en otro proceso, en el puerto que le tocó."""
+        if not self.pgdata.exists() or not self._en_marcha():
+            raise ErrorEscritorio("Popepo-Bet está cerrado. Abre Popepo-Bet y vuelve a intentarlo.")
+        self.puerto = int((self.pgdata / "postmaster.pid").read_text().splitlines()[3])
+        return self.url
+
     def copiar(self, destino: Path) -> None:
         destino.parent.mkdir(parents=True, exist_ok=True)
         parte = destino.with_suffix(".parte")

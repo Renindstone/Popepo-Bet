@@ -3,6 +3,12 @@
 import useSWR, { type SWRConfiguration } from "swr";
 import { lang, tr } from "./i18n";
 
+/**
+ * El panel compilado para la app de escritorio (next.config.ts); en localhost, siempre falso. Los avisos de localhost
+ * dicen qué orden ejecutar; quien usa la app no tiene terminal.
+ */
+export const ESCRITORIO = process.env.NEXT_PUBLIC_ESCRITORIO === "1";
+
 // Desde la propia máquina la API no pide clave. Con clave (otra máquina) se envía X-API-Key.
 export const DIRECT_API_URL = "http://127.0.0.1:8000";
 
@@ -67,10 +73,15 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new ApiError(
       0,
-      tr(
-        `No hay conexión con la API en ${apiUrl()}. Arráncala con .venv/bin/apuestas api y vuelve a intentarlo.`,
-        `No connection to the API at ${apiUrl()}. Start it with .venv/bin/apuestas api and try again.`,
-      ),
+      ESCRITORIO
+        ? tr(
+            "Popepo-Bet no responde. Ciérralo con «Salir», en su icono junto al reloj, y vuelve a abrirlo.",
+            "Popepo-Bet is not responding. Close it with “Salir”, on its icon next to the clock, and open it again.",
+          )
+        : tr(
+            `No hay conexión con la API en ${apiUrl()}. Arráncala con .venv/bin/apuestas api y vuelve a intentarlo.`,
+            `No connection to the API at ${apiUrl()}. Start it with .venv/bin/apuestas api and try again.`,
+          ),
     );
   }
   if (!res.ok) {
@@ -89,6 +100,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       );
     }
     if (res.status === 503) {
+      if (ESCRITORIO && detail?.includes("apuestas train")) {
+        detail = tr("Aún se están preparando los datos.", "The data is still being prepared.");
+      }
       throw new ApiError(
         503,
         detail ?? tr("Los modelos aún no están entrenados. Ejecuta .venv/bin/apuestas train.", "The models are not trained yet. Run .venv/bin/apuestas train."),

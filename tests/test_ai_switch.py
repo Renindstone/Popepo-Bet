@@ -30,7 +30,8 @@ OWNER = get_settings().default_user
 
 
 def test_me_por_defecto(s):
-    assert queries.me(OWNER) == {"username": OWNER, "ai_enabled": True, "can_investigate": True}
+    assert queries.me(OWNER) == {"username": OWNER, "ai_enabled": True, "ai_available": True,
+                                 "can_investigate": True}
 
 
 def test_apagar_la_ia_rechaza_capturas(s):
